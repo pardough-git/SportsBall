@@ -31,7 +31,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
   <a class="brand" href="/">Full<span>Slate</span></a>
   <nav class="sports" aria-label="Sports">
     <a class="active" href="/">UFC</a>
-    <a href="/nfl">NFL</a><a href="/college-football">College FB</a><span class="soon">NBA</span><span class="soon">NHL</span>
+    <a href="/nfl">NFL</a><a href="/college-football">College FB</a>
   </nav>
 </header>
 <main>${body}</main>
