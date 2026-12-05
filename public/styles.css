@@ -102,3 +102,11 @@ a.f:hover, a.f:focus-visible { text-decoration-color: var(--accent); }
 .fight .opp { font-weight: 600; }
 .fight .how { font-size: 14px; }
 .note { color: var(--muted); margin-top: 12px; }
+.seg { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 8px 16px; background: #12151b; border-top: 1px solid var(--line); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.seg-time { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text); }
+.seg + .bouts { border-top: 1px solid var(--line); }
+/* Segment colors: main card red, prelims blue, early prelims green. */
+.seg-main { background: #3a1416; color: #ffb3b5; border-left: 4px solid var(--accent); }
+.seg-prelims { background: #142238; color: #a9c8ff; border-left: 4px solid #4a8cff; }
+.seg-early { background: #132a1f; color: #a3e3bf; border-left: 4px solid #33b36b; }
+.seg-other { background: #1d2028; border-left: 4px solid var(--line); }

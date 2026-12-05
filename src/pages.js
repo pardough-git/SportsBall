@@ -1,5 +1,6 @@
 import { watchOptions } from "./watch.js";
 import { fighterPath, isRealFighter } from "../public/fighter-slug.js";
+import { groupBouts } from "../public/card-sections.js";
 
 export const SITE = "https://fullslate.live";
 
@@ -73,14 +74,19 @@ export function eventPage(event, env) {
     event.earlyPrelimsAt && `<li><span>Early prelims</span>${t(event.earlyPrelimsAt)}</li>`,
   ].filter(Boolean);
   if (!times.length) times.push(`<li><span>Starts</span>${t(event.startsAt)}</li>`);
-  const bouts = event.bouts.length
-    ? `<ul class="bouts">${event.bouts
+  const boutLi = (b) =>
+    `<li class="bout"><div class="names">${fighterName(b.a)}<span class="vs">vs</span>${fighterName(b.b)}</div><div class="meta">${esc(
+      [b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · "),
+    )}</div></li>`;
+  const groups = groupBouts(event);
+  const bouts = groups.length
+    ? groups
         .map(
-          (b) => `<li class="bout"><div class="names">${fighterName(b.a)}<span class="vs">vs</span>${fighterName(b.b)}</div><div class="meta">${esc(
-            [b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · "),
-          )}</div></li>`,
+          (g) =>
+            (g.label ? `<h3 class="seg seg-${g.key}"><span class="seg-name">${esc(g.label)}</span>${g.time ? `<span class="seg-time">${t(g.time)}</span>` : ""}</h3>` : "") +
+            `<ul class="bouts">${g.bouts.map(boutLi).join("")}</ul>`,
         )
-        .join("")}</ul>`
+        .join("")
     : `<p class="empty">Full fight card coming soon.</p>`;
   const body = `
 <article class="event-page">
