@@ -15,6 +15,7 @@ export const STREAMS = {
   nflplus: { name: "NFL+", url: "https://www.nfl.com/plus/" },
   hbomax: { name: "HBO Max", url: "https://www.hbomax.com/" },
   cw: { name: "The CW app", url: "https://www.cwtv.com/" },
+  dazn: { name: "DAZN", url: "https://www.dazn.com/" },
 };
 
 // First match wins for each network name.
@@ -29,6 +30,7 @@ const RULES = [
   [/nfl ?net|nfl\+/i, "nflplus"],
   [/tnt|trutv|tbs|hbo/i, "hbomax"],
   [/^cw$/i, "cw"],
+  [/dazn/i, "dazn"],
 ];
 
 // "CBS, Paramount+" -> ["paramount"]; "ESPN, ABC" -> ["espn"].

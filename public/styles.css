@@ -171,3 +171,9 @@ details.cal[open] > summary::before { content: "– "; }
 .tzface::after { content: "▾"; color: var(--muted); font-size: 11px; }
 .tzpick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .tzpick:focus-within .tzface { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Boxing */
+.belt { display: inline-block; background: #3a2e0c; color: #ffd66b; border: 1px solid #6b5416; border-radius: 6px; font-size: 12px; font-weight: 700; padding: 1px 6px; margin-right: 6px; }
+.event.boxing .times { font-weight: 600; }
+.start-times li.ringwalk { border-color: var(--accent); }
+.fight .notes { font-size: 12px; }
+.titleline { font-size: 13px; color: var(--muted); margin: 2px 0 4px; }

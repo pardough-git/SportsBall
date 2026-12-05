@@ -64,6 +64,32 @@ export function gameCalEvent(league, g) {
   };
 }
 
+// A boxing card. With no announced time it is an all-day entry on its date.
+export function boxingCalEvent(e) {
+  if (!e?.date) return null;
+  const times = [e.startsAt, e.mainCardAt, e.ringWalkAt].map((x) => Date.parse(x)).filter((n) => !isNaN(n));
+  const url = `${SITE}/boxing/${encodeURIComponent(e.id)}`;
+  const main = e.bouts?.[0];
+  const watch = (e.watch ?? []).map((w) => w.name).join(", ");
+  const description = [
+    main ? `${main.a} vs ${main.b}` : "",
+    e.startsAt ? `Card starts: ${etTime.format(new Date(e.startsAt))} ET` : "",
+    e.mainCardAt && e.mainCardAt !== e.startsAt ? `Main card: ${etTime.format(new Date(e.mainCardAt))} ET` : "",
+    e.ringWalkAt ? `Main event ring walks (expected): ${etTime.format(new Date(e.ringWalkAt))} ET` : "",
+    times.length ? "" : "Start time not announced yet.",
+    watch ? `Watch: ${watch}` : "",
+    `Start times and where to watch: ${url}`,
+  ].filter(Boolean).join("\n");
+  const base = { uid: `boxing-${e.id}@fullslate.live`, title: e.title, description, location: e.venue ?? "", url };
+  if (!times.length) {
+    const start = Date.parse(`${e.date}T12:00:00Z`);
+    return isNaN(start) ? null : { ...base, start, end: start, allDay: true };
+  }
+  const start = Math.min(...times);
+  const end = Math.max(...times) + 2 * H;
+  return { ...base, start, end: Math.max(end, start + 3 * H), allDay: false };
+}
+
 // True while a UFC card hasn't finished: worth offering "Add to calendar".
 export const ufcIsAhead = (e, now = Date.now()) =>
   e?.status !== "completed" && e?.status !== "cancelled" && Date.parse(e?.mainCardAt || e?.startsAt) + 3 * H > now;
@@ -141,6 +167,7 @@ export const googleSubscribeUrl = (icsUrl) =>
 // Paths of the .ics files the Worker serves.
 export const calPath = {
   ufc: (id) => `/cal/ufc/${encodeURIComponent(id)}.ics`,
+  boxing: (id) => `/cal/boxing/${encodeURIComponent(id)}.ics`,
   game: (league, id) => `/cal/${league}/${encodeURIComponent(id)}.ics`,
   team: (league, slug) => `/cal/${league}/team/${slug}.ics`,
 };

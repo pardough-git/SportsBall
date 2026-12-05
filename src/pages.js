@@ -46,13 +46,13 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
 <header class="top">
   <a class="brand" href="/" aria-label="FullSlate home"><img class="brand-mark" src="/favicon.svg" width="32" height="32" alt=""><span class="brand-text"><span class="brand-name">FullSlate</span><span class="brand-tag">Every game. Live first.</span></span></a>
   <nav class="sports" aria-label="Sports">
-    ${tab("ufc", "/", "UFC")}${tab("nfl", "/nfl", "NFL")}${tab("cfb", "/college-football", "College FB")}
+    ${tab("ufc", "/", "UFC")}${tab("nfl", "/nfl", "NFL")}${tab("cfb", "/college-football", "College FB")}${tab("boxing", "/boxing", "Boxing")}
   </nav>
 </header>
 <main>${body}</main>
 <footer class="foot">
   <p><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a></p>
-  <p class="small">FullSlate is independent and not affiliated with the UFC or any league. Some links may earn us a commission.</p>
+  <p class="small">FullSlate is independent and not affiliated with the UFC, any league or any promoter. Some links may earn us a commission.</p>
 </footer>
 <script type="module" src="/local-time.js"></script>
 <script type="module" src="/page.js"></script>
@@ -134,7 +134,7 @@ export function notFoundPage() {
 
 export function sitemap(events, fighterSlugs = [], extra = []) {
   const urls = [
-    "/", "/nfl", "/college-football", "/nfl/2026", "/college-football/2026", "/about", "/contact", "/privacy",
+    "/", "/nfl", "/college-football", "/boxing", "/nfl/2026", "/college-football/2026", "/about", "/contact", "/privacy",
     ...events.map((e) => `/ufc/${encodeURIComponent(e.id)}`),
     ...fighterSlugs.map((s) => `/ufc/fighter/${s}`),
     ...extra,

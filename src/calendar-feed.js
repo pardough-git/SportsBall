@@ -1,9 +1,11 @@
 // Serves "Add to calendar" files from data the site already caches (KV and
 // the static season files). Never calls UFCalendar or ESPN.
 //   /cal/ufc/<event-id>.ics          one UFC card
+//   /cal/boxing/<event-id>.ics       one boxing card
 //   /cal/nfl/<game-id>.ics           one game (also /cal/cfb/...)
 //   /cal/nfl/team/<slug>.ics         a team's whole season, subscribable
-import { ufcCalEvent, gameCalEvent, icsCalendar } from "../public/calendar.js";
+import { ufcCalEvent, gameCalEvent, boxingCalEvent, icsCalendar } from "../public/calendar.js";
+import { readBoxing } from "./boxing.js";
 import { kvKey, nextKey } from "./football.js";
 import { mergedSeason, teamGames } from "./seasons.js";
 
@@ -38,7 +40,7 @@ async function findGame(env, origin, league, id) {
 // Returns a Response for /cal/... paths, or null for other paths.
 export async function calendarResponse(request, env, ctx, readUfc) {
   const url = new URL(request.url);
-  const m = url.pathname.match(/^\/cal\/(ufc|nfl|cfb)\/(team\/)?([^/]+)\.ics$/);
+  const m = url.pathname.match(/^\/cal\/(ufc|boxing|nfl|cfb)\/(team\/)?([^/]+)\.ics$/);
   if (!m) return null;
   const [, league, team, rawId] = m;
   const id = decodeURIComponent(rawId);
@@ -57,6 +59,11 @@ export async function calendarResponse(request, env, ctx, readUfc) {
     const data = await readUfc();
     const e = data?.source === "sample" ? null : data?.events?.find((x) => String(x.id) === id);
     const ev = e && ufcCalEvent(e);
+    return ev ? keep(ics(icsCalendar([ev], { name: e.title }), `${id}.ics`, 600)) : notFound();
+  }
+  if (league === "boxing") {
+    const e = team ? null : (await readBoxing(env)).events.find((x) => String(x.id) === id);
+    const ev = e && boxingCalEvent(e);
     return ev ? keep(ics(icsCalendar([ev], { name: e.title }), `${id}.ics`, 600)) : notFound();
   }
   if (team) {
