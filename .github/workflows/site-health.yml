@@ -1,0 +1,20 @@
+# Checks fullslate.live once a day: /api/status freshness for UFC, NFL and
+# college football, and that the main pages load. Fails (and shows the
+# problems in the run summary) when anything is stale or broken.
+name: Site health
+on:
+  schedule:
+    - cron: "50 12 * * *" # daily, after the fighter and football data jobs
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-health.mjs
