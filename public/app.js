@@ -1,4 +1,5 @@
 import { groupEvents } from "/schedule.js";
+import { groupBouts } from "/card-sections.js";
 
 const fmtDate = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const fmtTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
@@ -40,10 +41,19 @@ function card(e, open) {
   s.append(when, title, times);
   if (e.venue) s.append(el("div", "venue", e.venue));
   d.append(s);
-  if (e.bouts?.length) {
-    const ul = el("ul", "bouts");
-    e.bouts.forEach((b) => ul.append(boutRow(b)));
-    d.append(ul);
+  const groups = groupBouts(e);
+  if (groups.length) {
+    for (const g of groups) {
+      if (g.label) {
+        const h = el("div", "seg");
+        h.append(el("span", "seg-name", g.label));
+        if (g.time) h.append(el("span", "seg-time", fmtTime.format(new Date(g.time))));
+        d.append(h);
+      }
+      const ul = el("ul", "bouts");
+      g.bouts.forEach((b) => ul.append(boutRow(b)));
+      d.append(ul);
+    }
   } else {
     d.append(el("p", "empty", "Full fight card coming soon."));
   }
