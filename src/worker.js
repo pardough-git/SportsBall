@@ -7,6 +7,7 @@ import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from ".
 import { fighterResponse, fighterSlugs } from "./fighters.js";
 import { calendarResponse } from "./calendar-feed.js";
 import { affiliateLinks } from "./watch.js";
+import { liveApi } from "./live.js";
 import { readBoxing, boxingApi, boxingEventResponse, boxerResponse, boxerSlugs, eventHref } from "./boxing.js";
 
 const UFC_CRON = "15 */8 * * *";
@@ -199,6 +200,7 @@ export default {
       return Response.json({ ...data, watch: affiliateLinks(env) }, { headers: { "Cache-Control": "public, max-age=60" } });
     }
     if (url.pathname === "/api/boxing") return boxingApi(env);
+    if (url.pathname === "/api/live") return liveApi(request, env, ctx);
     if (FOOTBALL_API[url.pathname]) return footballApi(request, env, ctx, FOOTBALL_API[url.pathname]);
     if (url.pathname === "/api/status") {
       const cached = await env.SCHEDULE?.get(KV_KEY, "json");

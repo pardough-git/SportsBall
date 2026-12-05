@@ -19,6 +19,9 @@ html, body { margin: 0; background: var(--bg); color: var(--text);
 .sports a, .sports span { white-space: nowrap; font-weight: 600; color: var(--muted); text-decoration: none; padding-bottom: 6px; }
 .sports .active { color: var(--text); border-bottom: 3px solid var(--accent); }
 .sports .soon { opacity: .45; }
+.sports a.is-live { color: var(--text); }
+.tab-live { display: inline-block; width: 7px; height: 7px; margin-left: 5px; vertical-align: 2px; border-radius: 50%; background: var(--live); animation: pulse 1.4s infinite; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 main { max-width: 680px; margin: 0 auto; padding: 8px 12px 24px; }
 h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 4px 8px; display: flex; align-items: center; gap: 8px; }
 #live h2 { color: var(--live); }
