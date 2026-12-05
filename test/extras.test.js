@@ -76,6 +76,8 @@ test("where to watch maps networks to streaming services", () => {
   assert.deepEqual(streamsFor("SEC Network"), ["espn"]);
   assert.deepEqual(streamsFor("NFL Net"), ["nflplus"]);
   assert.deepEqual(streamsFor("TNT"), ["hbomax"]);
+  assert.deepEqual(streamsFor("DAZN"), ["dazn"]);
+  assert.deepEqual(streamsFor("Fubo Sports"), ["fubo"]);
   assert.deepEqual(streamsFor(""), []);
   assert.equal(streamLink("paramount", { paramount: "https://aff.example/p" }).affiliate, true);
   assert.match(watchHtml("CBS"), /CBS<\/span> · <a class="stream" href="https:\/\/www\.paramountplus\.com\/"/);
@@ -86,6 +88,7 @@ test("where to watch maps networks to streaming services", () => {
 
 test("affiliate links come from <KEY>_AFFILIATE_URL variables (https only)", () => {
   assert.deepEqual(affiliateLinks({ PARAMOUNT_AFFILIATE_URL: "https://a/p", PEACOCK_AFFILIATE_URL: "javascript:x", OTHER: "https://x" }), { paramount: "https://a/p" });
+  assert.deepEqual(affiliateLinks({ FUBO_AFFILIATE_URL: "https://a/f", DAZN_AFFILIATE_URL: "https://a/d" }), { fubo: "https://a/f", dazn: "https://a/d" });
 });
 
 test("favorite teams' games are pulled out and ordered live, upcoming, final", () => {
@@ -102,9 +105,11 @@ test("team page has a favorite star and a season calendar; UFC event page has Ad
   assert.match(html, /class="fav-btn" data-fav="nfl:buffalo-bills"/);
   assert.match(html, /webcal:\/\/fullslate\.live\/cal\/nfl\/team\/buffalo-bills\.ics/);
   assert.match(html, /Paramount\+/);
+  assert.match(html, /class="disclose">We may earn a commission[^<]*<a href="\/privacy#affiliate-links">/);
   assert.match(html, /<script type="module" src="\/page.js"><\/script>/);
   const ev = eventPage({ ...ufc, startsAt: "2030-01-01T00:00:00Z", mainCardAt: "2030-01-01T03:00:00Z" }, {});
   assert.match(ev, /href="\/cal\/ufc\/ufc-323-2026-12-06\.ics"/);
+  assert.match(ev, /<section class="watch">.*class="disclose">We may earn a commission/s);
   assert.ok(!eventPage({ ...ufc, status: "completed" }, {}).includes("/cal/ufc/"));
 });
 

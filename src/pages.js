@@ -1,4 +1,5 @@
 import { watchOptions } from "./watch.js";
+import { DISCLOSURE_HTML } from "../public/watch-links.js";
 import { fighterPath, isRealFighter } from "../public/fighter-slug.js";
 import { groupBouts } from "../public/card-sections.js";
 import { ufcCalEvent, ufcIsAhead, calMenuHtml, calPath } from "../public/calendar.js";
@@ -52,7 +53,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
 <main>${body}</main>
 <footer class="foot">
   <p><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a></p>
-  <p class="small">FullSlate is independent and not affiliated with the UFC, any league or any promoter. Some links may earn us a commission.</p>
+  <p class="small">FullSlate is independent and not affiliated with the UFC, any league or any promoter. Some links may earn us a commission (<a href="/privacy#affiliate-links">details</a>).</p>
 </footer>
 <script type="module" src="/local-time.js"></script>
 <script type="module" src="/page.js"></script>
@@ -69,7 +70,7 @@ function watchBox(event, env) {
       return `<li>${name}<span class="meta">${esc(o.note)}</span></li>`;
     })
     .join("");
-  return `<section class="watch"><h2>Where to watch (US)</h2><ul>${items}</ul></section>`;
+  return `<section class="watch"><h2>Where to watch (US)</h2><ul>${items}</ul><p class="disclose">${DISCLOSURE_HTML}</p></section>`;
 }
 
 export function eventPage(event, env) {

@@ -1,7 +1,8 @@
 // Where-to-watch info. Affiliate links come from Cloudflare variables, so no
 // code change is needed once a program approves you: set
 // PARAMOUNT_AFFILIATE_URL (Impact link for Paramount+), PEACOCK_AFFILIATE_URL,
-// PRIME_AFFILIATE_URL, ESPN_AFFILIATE_URL, FOXONE_AFFILIATE_URL, and so on
+// PRIME_AFFILIATE_URL, ESPN_AFFILIATE_URL, FOXONE_AFFILIATE_URL,
+// FUBO_AFFILIATE_URL, DAZN_AFFILIATE_URL, and so on
 // (one per key in STREAMS in public/watch-links.js).
 import { STREAMS, streamLink } from "../public/watch-links.js";
 

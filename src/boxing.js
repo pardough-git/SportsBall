@@ -8,7 +8,7 @@
 // Wikipedia by scripts/build-boxers.mjs.
 import { BOXING_EVENTS, CHECKED_AT } from "./boxing-data.js";
 import { layout, esc, SITE, favButton } from "./pages.js";
-import { streamLink } from "../public/watch-links.js";
+import { streamLink, DISCLOSURE_HTML } from "../public/watch-links.js";
 import { affiliateLinks } from "./watch.js";
 import { boxerPath, boxerSlug, isRealBoxer, beltText, isTitleBout, boxingIsAhead, groupBoxing, sortTime } from "../public/boxing-shared.js";
 import { boxingCalEvent, calMenuHtml, calPath } from "../public/calendar.js";
@@ -56,7 +56,7 @@ function watchBox(e, env) {
     const note = [l && l.name !== w.name ? `Streams on ${l.name}.` : "", w.note].filter(Boolean).join(" ");
     return `<li>${name}${note ? `<span class="meta">${esc(note)}</span>` : ""}</li>`;
   });
-  const body = items.length ? `<ul>${items.join("")}</ul>` : `<p class="meta">US broadcaster not announced yet.</p>`;
+  const body = items.length ? `<ul>${items.join("")}</ul><p class="disclose">${DISCLOSURE_HTML}</p>` : `<p class="meta">US broadcaster not announced yet.</p>`;
   return `<section class="watch"><h2>Where to watch (US)</h2>${body}</section>`;
 }
 

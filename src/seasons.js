@@ -5,7 +5,7 @@
 // the Worker's KV cache. Visitors never call ESPN.
 import { layout, esc, SITE, favButton } from "./pages.js";
 import { affiliateLinks } from "./watch.js";
-import { watchHtml } from "../public/watch-links.js";
+import { watchHtml, DISCLOSURE_HTML } from "../public/watch-links.js";
 import { calPath, subscribeMenuHtml } from "../public/calendar.js";
 import { kvKey, nextKey } from "./football.js";
 import { teamSlug, LEAGUE_PATH } from "../public/team-slug.js";
@@ -178,6 +178,7 @@ export function weekPage(league, data, w, aff = {}) {
   ${weekNav(league, data, w)}
   <div data-et-day>${days.map((d) => `<h3 class="day">${esc(d.label)}</h3>${d.games.map((g) => gameRow(league, g, aff)).join("")}`).join("")}</div>
   <p class="small note">Days are Eastern. Times switch to the time zone picked at the top right. Tap a team for its full ${SEASON} schedule and results. Source: ESPN.</p>
+  ${w.games.some((g) => g.state !== "final" && g.state !== "cancelled") ? `<p class="disclose">${DISCLOSURE_HTML}</p>` : ""}
   ${standingsHtml(league, data)}
 </article>`;
   return layout({ title, description, canonical: `${SITE}${weekPath(league, w.seasonType, w.week)}`, body, active: league });
@@ -232,7 +233,7 @@ export function teamPage(league, slug, games, aff = {}) {
   <h1>${esc(full)}</h1>
   <div class="actions">${favButton(`${league}:${slug}`)}${rest.length ? subscribeMenuHtml(calPath.team(league, slug)) : ""}</div>
   <p class="record"><span>${SEASON} record</span> <strong>${esc(recText(rec))}</strong>${me.rank ? ` <span class="small">· No. ${me.rank} in the AP Top 25</span>` : ""}</p>
-  ${rest.length ? `<section class="event card-full"><h2 class="pad">Remaining schedule</h2><ul class="fights">${rest.map(row).join("")}</ul></section>` : ""}
+  ${rest.length ? `<section class="event card-full"><h2 class="pad">Remaining schedule</h2><ul class="fights">${rest.map(row).join("")}</ul></section><p class="disclose">${DISCLOSURE_HTML}</p>` : ""}
   ${played.length ? `<section class="event card-full"><h2 class="pad">${SEASON} results</h2><ul class="fights">${[...played].reverse().map(row).join("")}</ul></section>` : ""}
   <p class="small note">Regular season and postseason. Times switch to the time zone picked at the top right. Source: ESPN.</p>
 </article>`;
