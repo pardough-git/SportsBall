@@ -7,6 +7,12 @@ import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { fighterSlug } from "../public/fighter-slug.js";
 
+// Past UFC events archive (/ufc/past): every card on or after this date,
+// with full results, goes into public/data/ufc-past.json. The archive grows
+// from here; nothing is dropped as time passes.
+export const ARCHIVE_FROM = "2026-09-01";
+const ARCHIVE_OUT = fileURLToPath(new URL("../public/data/ufc-past.json", import.meta.url));
+
 const SRC = process.env.FIGHTER_DATA_SRC || "https://raw.githubusercontent.com/Greco1899/scrape_ufc_stats/main";
 const OUT = fileURLToPath(new URL("../public/data/fighters/", import.meta.url));
 
@@ -60,8 +66,37 @@ function resultCode(s) {
   return { W: "W", L: "L", D: "D", NC: "NC" }[r] ?? "";
 }
 
-// Pure transform from the four CSV tables to { files, index, dupes }.
-export function buildFighters({ events, results, details, tott }) {
+// Site event id, same scheme as the live schedule: "ufc-334-2026-11-14",
+// "ufc-fight-night-2026-11-21", "noche-ufc-2026-09-12".
+export function eventSlug(name, date) {
+  const n = String(name).match(/^UFC\s+(\d+)\b/i);
+  if (n) return `ufc-${n[1]}-${date}`;
+  const head = String(name).split(":")[0];
+  return `${fighterSlug(head) || "ufc"}-${date}`;
+}
+
+// "Judge A 27 - 30.Judge B 28 - 29." -> [[27, 30], [28, 29]]
+export function judgeScores(details) {
+  return [...String(details).matchAll(/(\d{2})\s*-\s*(\d{2})/g)].map((m) => [Number(m[1]), Number(m[2])]);
+}
+
+// UFCStats doesn't keep the two fighters in a fixed order inside the score
+// text, so flip the cards when most judges have the first number lower:
+// that keeps the winner first and still shows a split decision's dissent.
+export function winnerFirst(scores, winner) {
+  if (!winner) return scores;
+  const lower = scores.filter(([p, q]) => p < q).length, higher = scores.filter(([p, q]) => p > q).length;
+  return lower > higher ? scores.map(([p, q]) => [q, p]) : scores;
+}
+
+// UFCStats sometimes runs two notes together ("Kick to Head At DistanceWheel
+// Kick") or leaves a stray "to" in front ("toKnee Injury").
+// Names like McCarthy and MacDonald are left alone.
+export const cleanDetail = (s) =>
+  String(s ?? "").replace(/^to(?=[A-Z])/, "").split(" ").map((w) => (/^(Mc|Mac|O')/.test(w) ? w : w.replace(/([a-z])([A-Z])(?=[a-z])/g, "$1, $2"))).join(" ").trim();
+
+// Pure transform from the four CSV tables to { files, index, dupes, archive }.
+export function buildFighters({ events, results, details, tott }, { archiveFrom = ARCHIVE_FROM } = {}) {
   const eventInfo = new Map(events.map((e) => [e.EVENT, { date: isoDate(e.DATE), location: e.LOCATION }]));
   const tottById = new Map(tott.map((t) => [idOf(t.URL), t]));
 
@@ -99,6 +134,7 @@ export function buildFighters({ events, results, details, tott }) {
     return [...ids].sort((x, y) => Math.abs((fighters.get(x).weight ?? 999) - lbs) - Math.abs((fighters.get(y).weight ?? 999) - lbs))[0];
   };
 
+  const archive = new Map(); // event slug -> event with raw bouts
   for (const r of results) {
     const names = r.BOUT.split(/\s+vs\.\s+/);
     if (names.length !== 2) continue;
@@ -109,9 +145,14 @@ export function buildFighters({ events, results, details, tott }) {
     const isDecision = /decision/i.test(method);
     const base = {
       date: ev.date, event: r.EVENT, wc: wc.replace(/^UFC\s+/, "").replace(/\s*Title$/i, "").trim(),
-      title: /title/i.test(wc), method, detail: isDecision ? "" : r.DETAILS, round: r.ROUND, time: r.TIME,
+      title: /title/i.test(wc), method, detail: isDecision ? "" : cleanDetail(r.DETAILS), round: r.ROUND, time: r.TIME,
     };
     const ia = resolve(names[0].trim(), wc), ib = resolve(names[1].trim(), wc);
+    if (ev.date && ev.date >= archiveFrom) {
+      base.ev = eventSlug(r.EVENT, ev.date);
+      if (!archive.has(base.ev)) archive.set(base.ev, { slug: base.ev, title: r.EVENT, date: ev.date, location: ev.location, bouts: [] });
+      archive.get(base.ev).bouts.push({ ia, ib, ra: resultCode(oa), wc: base.wc, title: base.title, method, details: r.DETAILS, round: r.ROUND, time: r.TIME });
+    }
     fighters.get(ia).fights.push({ ...base, res: resultCode(oa), opp: ib });
     fighters.get(ib).fights.push({ ...base, res: resultCode(ob), opp: ia });
   }
@@ -162,7 +203,21 @@ export function buildFighters({ events, results, details, tott }) {
     index[f.slug] = [f.name, fights[0]?.date ?? ""];
   }
   const dataThrough = Object.values(index).reduce((m, [, d]) => (d > m ? d : m), "");
-  return { files, index, dupes, dataThrough };
+  // Bouts keep the UFCStats card order (main event first).
+  const pastEvents = [...archive.values()]
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .map((e) => ({
+      ...e,
+      bouts: e.bouts.map(({ ia, ib, ra, details: d, ...x }) => {
+        const fa = fighters.get(ia), fb = fighters.get(ib);
+        const winner = ra === "W" ? "a" : ra === "L" ? "b" : "";
+        const out = { a: fa.name, aSlug: fa.slug ?? "", b: fb.name, bSlug: fb.slug ?? "", winner, res: ra === "L" ? "W" : ra, ...x };
+        if (/decision/i.test(x.method)) out.scores = winnerFirst(judgeScores(d), winner);
+        else out.detail = cleanDetail(d);
+        return out;
+      }),
+    }));
+  return { files, index, dupes, dataThrough, archive: pastEvents };
 }
 
 async function getCsv(name) {
@@ -175,7 +230,7 @@ async function main() {
   const [events, results, details, tott] = await Promise.all(
     ["ufc_event_details.csv", "ufc_fight_results.csv", "ufc_fighter_details.csv", "ufc_fighter_tott.csv"].map(getCsv),
   );
-  const { files, index, dupes, dataThrough } = buildFighters({ events, results, details, tott });
+  const { files, index, dupes, dataThrough, archive } = buildFighters({ events, results, details, tott });
   const count = Object.keys(files).length;
   // Guard against a broken or truncated upstream file wiping the pages.
   if (count < 2500) throw new Error(`Only ${count} fighters parsed; refusing to overwrite`);
@@ -184,6 +239,8 @@ async function main() {
   for (const [slug, data] of Object.entries(files)) await writeFile(`${OUT}${slug}.json`, JSON.stringify(data));
   await writeFile(`${OUT}_index.json`, JSON.stringify({ dataThrough, fighters: index }));
   await writeFile(`${OUT}_dupes.json`, JSON.stringify(dupes));
+  if (archive.length) await writeFile(ARCHIVE_OUT, JSON.stringify({ from: ARCHIVE_FROM, dataThrough, events: archive }));
+  console.log(`Wrote ${archive.length} past events since ${ARCHIVE_FROM}`);
   console.log(`Wrote ${count} fighters, data through ${dataThrough}, ${Object.keys(dupes).length} shared names`);
 }
 
