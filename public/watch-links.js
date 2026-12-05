@@ -15,10 +15,18 @@ export const STREAMS = {
   nflplus: { name: "NFL+", url: "https://www.nfl.com/plus/" },
   hbomax: { name: "HBO Max", url: "https://www.hbomax.com/" },
   cw: { name: "The CW app", url: "https://www.cwtv.com/" },
+  fubo: { name: "Fubo", url: "https://www.fubo.tv/" },
+  dazn: { name: "DAZN", url: "https://www.dazn.com/" },
 };
+
+// Shown next to watch links (FTC disclosure). Links to /privacy#affiliate-links.
+export const DISCLOSURE_HTML =
+  'We may earn a commission if you sign up through streaming links. <a href="/privacy#affiliate-links">How this works</a>';
 
 // First match wins for each network name.
 const RULES = [
+  [/dazn/i, "dazn"],
+  [/fubo/i, "fubo"],
   [/^(cbs|cbssn|cbs sports)|paramount/i, "paramount"],
   [/nbc|peacock|usa net/i, "peacock"],
   [/prime/i, "prime"],
