@@ -79,7 +79,7 @@ function standingsHtml(league, data) {
       })
       .join("")}</tbody></table></section>`)
     .join("");
-  return `<h2 id="standings">${SEASON} division standings</h2><div class="standings-grid">${divs}</div><p class="small note">Regular season. Ties in the table are broken by division record, then point differential (simplified from the NFL's full tiebreakers).</p>`;
+  return `<h2 id="standings">${SEASON} Division Standings</h2><div class="standings-grid">${divs}</div><p class="small note">Regular season. Ties in the table are broken by division record, then point differential (simplified from the NFL's full tiebreakers).</p>`;
 }
 
 export function weekLabel(league, st, wk) {
@@ -173,7 +173,7 @@ export function weekPage(league, data, w, aff = {}) {
   const description = `Every ${NAME[league]} ${label} game of the ${SEASON} season${done ? ` with final scores` : ""}, kickoff times and TV channels.`;
   const body = `
 <article class="season-page">
-  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a>${league === "nfl" ? ` · <a href="#standings">Division standings</a>` : ""}</p>
+  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} Live Scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a>${league === "nfl" ? ` · <a href="#standings">Division Standings</a>` : ""}</p>
   <h1>${esc(NAME[league])} ${SEASON}: ${esc(label)}</h1>
   ${weekNav(league, data, w)}
   <div data-et-day>${days.map((d) => `<h3 class="day">${esc(d.label)}</h3>${d.games.map((g) => gameRow(league, g, aff)).join("")}`).join("")}</div>
@@ -229,12 +229,12 @@ export function teamPage(league, slug, games, aff = {}) {
   const description = `${full} ${SEASON} season: ${recText(rec)} record, every game result with scores${next ? `, and the next game ${next.home ? "vs" : "at"} ${next.opp.full}` : ""}.`;
   const body = `
 <article class="fighter-page team-page">
-  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a>${league === "nfl" ? ` · <a href="${seasonPath(league)}#standings">Division standings</a>` : ""}</p>
+  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} Live Scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a>${league === "nfl" ? ` · <a href="${seasonPath(league)}#standings">Division Standings</a>` : ""}</p>
   <h1>${esc(full)}</h1>
   <div class="actions">${favButton(`${league}:${slug}`)}${rest.length ? subscribeMenuHtml(calPath.team(league, slug)) : ""}</div>
   <p class="record"><span>${SEASON} record</span> <strong>${esc(recText(rec))}</strong>${me.rank ? ` <span class="small">· No. ${me.rank} in the AP Top 25</span>` : ""}</p>
-  ${rest.length ? `<section class="event card-full"><h2 class="pad">Remaining schedule</h2><ul class="fights">${rest.map(row).join("")}</ul></section><p class="disclose">${DISCLOSURE_HTML}</p>` : ""}
-  ${played.length ? `<section class="event card-full"><h2 class="pad">${SEASON} results</h2><ul class="fights">${[...played].reverse().map(row).join("")}</ul></section>` : ""}
+  ${rest.length ? `<section class="event card-full"><h2 class="pad">Remaining Schedule</h2><ul class="fights">${rest.map(row).join("")}</ul></section><p class="disclose">${DISCLOSURE_HTML}</p>` : ""}
+  ${played.length ? `<section class="event card-full"><h2 class="pad">${SEASON} Results</h2><ul class="fights">${[...played].reverse().map(row).join("")}</ul></section>` : ""}
   <p class="small note">Regular season and postseason. Times switch to the time zone picked at the top right. Source: ESPN.</p>
 </article>`;
   const jsonLd = { "@context": "https://schema.org", "@type": "SportsTeam", name: full, sport: "American football", url: `${SITE}${teamHref(league, slug)}` };
@@ -246,7 +246,7 @@ function missingPage(league, what) {
     title: `${NAME[league]} ${SEASON} | FullSlate`,
     description: `${NAME[league]} ${SEASON} season.`,
     canonical: `${SITE}${LEAGUE_PATH[league]}`,
-    body: `<article class="prose"><p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a></p><h1>${esc(what)}</h1><p>We couldn't find that. Try the <a href="${seasonPath(league)}">${SEASON} Season</a> page.</p></article>`,
+    body: `<article class="prose"><p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} Live Scores</a></p><h1>${esc(what)}</h1><p>We couldn't find that. Try the <a href="${seasonPath(league)}">${SEASON} Season</a> page.</p></article>`,
     active: league,
   });
 }

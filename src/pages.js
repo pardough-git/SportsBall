@@ -79,7 +79,7 @@ function watchBox(event, env) {
       return `<li>${name}<span class="meta">${esc(o.note)}</span></li>`;
     })
     .join("");
-  return `<section class="watch"><h2>Where to watch (US)</h2><ul>${items}</ul><p class="disclose">${DISCLOSURE_HTML}</p></section>`;
+  return `<section class="watch"><h2>Where to Watch (US)</h2><ul>${items}</ul><p class="disclose">${DISCLOSURE_HTML}</p></section>`;
 }
 
 export function eventPage(event, env) {
@@ -89,9 +89,9 @@ export function eventPage(event, env) {
   const title = `${event.title}: Date, Start Time, Fight Card & Where to Watch | FullSlate`;
   const description = `${event.title}${headline && !event.title.includes(main.a) ? ` (${headline})` : ""} on ${date}. Main card and prelim start times, the full fight card, and where to watch.`;
   const times = [
-    event.mainCardAt && `<li><span>Main card</span>${t(event.mainCardAt)}</li>`,
+    event.mainCardAt && `<li><span>Main Card</span>${t(event.mainCardAt)}</li>`,
     event.prelimsAt && `<li><span>Prelims</span>${t(event.prelimsAt)}</li>`,
-    event.earlyPrelimsAt && `<li><span>Early prelims</span>${t(event.earlyPrelimsAt)}</li>`,
+    event.earlyPrelimsAt && `<li><span>Early Prelims</span>${t(event.earlyPrelimsAt)}</li>`,
   ].filter(Boolean);
   if (!times.length) times.push(`<li><span>Starts</span>${t(event.startsAt)}</li>`);
   // Winner first and bold with a W, loser dimmed; live fights get a tag.
@@ -118,14 +118,14 @@ export function eventPage(event, env) {
     : `<p class="empty">Full fight card coming soon.</p>`;
   const body = `
 <article class="event-page">
-  <p class="crumbs"><a href="/">UFC schedule</a></p>
+  <p class="crumbs"><a href="/">UFC Schedule</a></p>
   <h1>${esc(event.title)}</h1>
   <p class="when"><time datetime="${esc(event.startsAt)}" data-local="date">${esc(date)}</time>${event.status === "cancelled" ? " · <strong>Cancelled</strong>" : ""}</p>
   ${event.venue ? `<p class="venue">${esc(event.venue)}</p>` : ""}
   <ul class="start-times">${times.join("")}</ul>
   ${ufcIsAhead(event) ? `<div class="actions">${calMenuHtml(calPath.ufc(event.id), ufcCalEvent(event))}</div>` : ""}
   ${watchBox(event, env)}
-  <section class="event card-full"><h2 class="pad">${anyResult ? "Fight card &amp; results" : "Fight card"}</h2>${bouts}${anyResult ? `<p class="small pad">Results from ESPN, unofficial until confirmed by the commission.</p>` : ""}</section>
+  <section class="event card-full"><h2 class="pad">${anyResult ? "Fight Card &amp; Results" : "Fight Card"}</h2>${bouts}${anyResult ? `<p class="small pad">Results from ESPN, unofficial until confirmed by the commission.</p>` : ""}</section>
 </article>`;
   const jsonLd = {
     "@context": "https://schema.org",

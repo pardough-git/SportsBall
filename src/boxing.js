@@ -39,7 +39,7 @@ function dateHtml(e) {
 export function timeRows(e) {
   const rows = [];
   if (e.ringWalkAt) rows.push(`<li class="ringwalk"><span>Main event ring walks (est.)</span>${t(e.ringWalkAt)}</li>`);
-  if (e.mainCardAt) rows.push(`<li><span>Main card</span>${t(e.mainCardAt)}</li>`);
+  if (e.mainCardAt) rows.push(`<li><span>Main Card</span>${t(e.mainCardAt)}</li>`);
   if (e.startsAt && e.startsAt !== e.mainCardAt) rows.push(`<li><span>Card starts</span>${t(e.startsAt)}</li>`);
   if (!rows.length) rows.push(`<li><span>Start time</span>TBA</li>`);
   return rows.join("");
@@ -57,7 +57,7 @@ function watchBox(e, env) {
     return `<li>${name}${note ? `<span class="meta">${esc(note)}</span>` : ""}</li>`;
   });
   const body = items.length ? `<ul>${items.join("")}</ul><p class="disclose">${DISCLOSURE_HTML}</p>` : `<p class="meta">US broadcaster not announced yet.</p>`;
-  return `<section class="watch"><h2>Where to watch (US)</h2>${body}</section>`;
+  return `<section class="watch"><h2>Where to Watch (US)</h2>${body}</section>`;
 }
 
 const boutMeta = (b) => [b.weightClass, b.rounds ? `${b.rounds} rounds` : "", b.result].filter(Boolean).join(" · ");
@@ -76,14 +76,14 @@ export function boxingEventPage(e, env = {}) {
   const ev = boxingIsAhead(e) ? boxingCalEvent(e) : null;
   const body = `
 <article class="event-page boxing">
-  <p class="crumbs"><a href="/boxing">Boxing schedule</a></p>
+  <p class="crumbs"><a href="/boxing">Boxing Schedule</a></p>
   <h1>${esc(e.title)}</h1>
   <p class="when">${dateHtml(e)}${e.status === "cancelled" ? " · <strong>Cancelled</strong>" : ""}</p>
   ${e.venue ? `<p class="venue">${esc(e.venue)}</p>` : ""}
   <ul class="start-times">${timeRows(e)}</ul>
   ${ev ? `<div class="actions">${calMenuHtml(calPath.boxing(e.id), ev)}</div>` : ""}
   ${watchBox(e, env)}
-  <section class="event card-full"><h2 class="pad">Fight card</h2><ul class="bouts">${(e.bouts ?? []).map(boutLi).join("")}</ul></section>
+  <section class="event card-full"><h2 class="pad">Fight Card</h2><ul class="bouts">${(e.bouts ?? []).map(boutLi).join("")}</ul></section>
   <p class="small note">Ring walk times are estimates and move with the undercard. Times are checked by hand against promoter and broadcaster announcements.</p>
 </article>`;
   const iso = e.startsAt || e.ringWalkAt || e.date;
@@ -165,7 +165,7 @@ function nextBox(next) {
   const e = next.event;
   const when = e.startsAt || e.ringWalkAt ? `<time datetime="${esc(e.startsAt || e.ringWalkAt)}" data-local="date-short">${esc(etDate.format(new Date(e.startsAt || e.ringWalkAt)))}</time>` : esc(utcDate.format(new Date(`${e.date}T12:00:00Z`)));
   const belts = beltText(next.bout);
-  return `<section class="next-fight"><h2>Next fight</h2><p><strong>vs ${boxerLink(next.opp)}</strong>${next.bout.weightClass ? ` · ${esc(next.bout.weightClass)}` : ""}${belts ? ` · <span class="belt">${esc(belts)}</span>` : ""}</p><p class="meta"><a href="${eventHref(e.id)}">${esc(e.title)}</a> · ${when}${e.ringWalkAt ? ` · ring walks about ${t(e.ringWalkAt)}` : ""}</p></section>`;
+  return `<section class="next-fight"><h2>Next Fight</h2><p><strong>vs ${boxerLink(next.opp)}</strong>${next.bout.weightClass ? ` · ${esc(next.bout.weightClass)}` : ""}${belts ? ` · <span class="belt">${esc(belts)}</span>` : ""}</p><p class="meta"><a href="${eventHref(e.id)}">${esc(e.title)}</a> · ${when}${e.ringWalkAt ? ` · ring walks about ${t(e.ringWalkAt)}` : ""}</p></section>`;
 }
 
 const day = (iso) => (iso ? new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(`${iso}T12:00:00Z`)) : "");
@@ -186,12 +186,12 @@ export function boxerPage(f, next = null, known = new Set()) {
     .join("");
   const body = `
 <article class="fighter-page">
-  <p class="crumbs"><a href="/boxing">Boxing schedule</a></p>
+  <p class="crumbs"><a href="/boxing">Boxing Schedule</a></p>
   <h1>${esc(f.name)}</h1>
   ${favButton(`boxing:${f.slug}`)}
   <p class="record"><span>Pro record</span> <strong>${esc(rec)}</strong> <span class="small">(W-L${r.d ? "-D" : ""})${r.ko ? ` · ${r.ko} KOs` : ""}</span></p>
   ${nextBox(next)}
-  <section class="event card-full"><h2 class="pad">Pro fight history</h2><ul class="fights">${rows}</ul></section>
+  <section class="event card-full"><h2 class="pad">Pro Fight History</h2><ul class="fights">${rows}</ul></section>
   <p class="small note">Newest first. Record from <a href="${esc(f.wiki.url)}" rel="noopener">Wikipedia</a> (${esc(f.wiki.title)}), available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener">CC BY-SA 4.0</a>; updated daily, so the latest result may take a day or two.</p>
 </article>`;
   const jsonLd = { "@context": "https://schema.org", "@type": "Person", name: f.name, url: `${SITE}/boxing/fighter/${f.slug}`, description: `Professional boxer, record ${rec}.` };
@@ -203,7 +203,7 @@ function noRecordPage(name, slug, next) {
     title: `${name}: Boxing Record | FullSlate`,
     description: `${name}'s next fight, start time and where to watch.`,
     canonical: `${SITE}/boxing/fighter/${slug}`,
-    body: `<article class="fighter-page"><p class="crumbs"><a href="/boxing">Boxing schedule</a></p><h1>${esc(name)}</h1>${favButton(`boxing:${slug}`)}<p class="status">We don't have this boxer's full record yet.</p>${nextBox(next)}</article>`,
+    body: `<article class="fighter-page"><p class="crumbs"><a href="/boxing">Boxing Schedule</a></p><h1>${esc(name)}</h1>${favButton(`boxing:${slug}`)}<p class="status">We don't have this boxer's full record yet.</p>${nextBox(next)}</article>`,
     active: "boxing",
   });
 }

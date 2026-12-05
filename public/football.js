@@ -37,8 +37,8 @@ function fillByDay(box, games) {
   }
 }
 
-const NFL_POST = ["", "Wild Card", "Divisional round", "Conference championships", "Pro Bowl", "Super Bowl"];
-const weekName = (w, st) => (!w ? "" : st === 3 ? (league === "nfl" && NFL_POST[w]) || "Postseason" : st === 1 ? `Preseason week ${w}` : `Week ${w}`);
+const NFL_POST = ["", "Wild Card", "Divisional Round", "Conference Championships", "Pro Bowl", "Super Bowl"];
+const weekName = (w, st) => (!w ? "" : st === 3 ? (league === "nfl" && NFL_POST[w]) || "Postseason" : st === 1 ? `Preseason Week ${w}` : `Week ${w}`);
 
 function teamRow(g, side) {
   const t = g[side];
@@ -137,7 +137,7 @@ function render(data) {
 
   const past = document.getElementById("final");
   fillByDay(past.querySelector(".list"), sec.final);
-  past.querySelector("summary").textContent = `${sec.next.length ? `${weekName(data.week, data.seasonType)} final` : "Final"} scores (${sec.final.length})`;
+  past.querySelector("summary").textContent = `${sec.next.length ? `${weekName(data.week, data.seasonType)} Final` : "Final"} Scores (${sec.final.length})`;
   past.hidden = sec.final.length === 0;
 
   const status = document.getElementById("status");

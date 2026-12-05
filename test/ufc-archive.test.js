@@ -96,7 +96,7 @@ test("routes: /ufc/past, archived event ids, unknown ids fall through", async ()
   const r = (p) => new Request("https://fullslate.live" + p);
   const list = await worker.fetch(r("/ufc/past"), env, null);
   assert.equal(list.status, 200);
-  assert.match(await list.text(), /Past UFC events/);
+  assert.match(await list.text(), /Past UFC Events/);
   const ev = await worker.fetch(r("/ufc/ufc-334-2026-11-14"), env, null);
   assert.equal(ev.status, 200);
   assert.match(await ev.text(), /Gane vs. Hokit Results/);

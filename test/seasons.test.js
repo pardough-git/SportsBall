@@ -27,7 +27,7 @@ test("team page shows record, results and remaining schedule", () => {
   const html = teamPage("nfl", "kansas-city-chiefs", games);
   assert.match(html, /<h1>Kansas City Chiefs<\/h1>/);
   assert.match(html, /<strong>1-1<\/strong>/);
-  assert.match(html, /Remaining schedule/);
+  assert.match(html, /Remaining Schedule/);
   assert.match(html, /href="\/nfl\/team\/denver-broncos"/);
   assert.match(html, /"@type":"SportsTeam"/);
   assert.match(html, /class="active" aria-current="page" href="\/nfl"/);
@@ -105,6 +105,6 @@ test("NFL division standings from final scores", async () => {
   ]); // playoff game not counted; Raiders ahead on point differential
   const html = weekPage("nfl", { ...data, weeks: data.weeks }, data.weeks[0]);
   assert.match(html, /id="standings"/);
-  assert.match(html, /2026 Season<\/a> · <a href="#standings">Division standings/);
+  assert.match(html, /2026 Season<\/a> · <a href="#standings">Division Standings/);
   assert.doesNotMatch(weekPage("cfb", data, data.weeks[0]), /id="standings"/);
 });

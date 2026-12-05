@@ -101,7 +101,7 @@ test("fighter route renders, redirects aliases and handles debuts", async () => 
   const ok = await fighterResponse(req("/ufc/fighter/al-ace"), e, "al-ace", sched);
   assert.equal(ok.status, 200);
   const body = await ok.text();
-  assert.match(body, /Next fight/);
+  assert.match(body, /Next Fight/);
   assert.match(body, /href="\/ufc\/fighter\/new-guy"/);
   const red = await fighterResponse(req("/ufc/fighter/cameron-nelson"), e, "cameron-nelson", sched);
   assert.equal(red.status, 301);

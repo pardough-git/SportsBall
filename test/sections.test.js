@@ -17,7 +17,7 @@ test("groups in main, prelims, early order with start times", () => {
     bouts: [b("e1", "early prelims"), b("m1", "main"), b("p1", "prelims"), b("m2", "main")] };
   const g = groupBouts(ev);
   assert.deepEqual(g.map((x) => [x.label, x.time, x.bouts.map((y) => y.a)]),
-    [["Main card", "M", ["m1", "m2"]], ["Prelims", "P", ["p1"]], ["Early prelims", "E", ["e1"]]]);
+    [["Main Card", "M", ["m1", "m2"]], ["Prelims", "P", ["p1"]], ["Early Prelims", "E", ["e1"]]]);
 });
 
 test("falls back to one plain list without section data", () => {
@@ -29,12 +29,12 @@ test("falls back to one plain list without section data", () => {
 
 test("bouts with unknown sections go last when others are known", () => {
   const g = groupBouts({ bouts: [b("x"), b("m", "main")] });
-  assert.deepEqual(g.map((x) => x.label), ["Main card", "More fights"]);
+  assert.deepEqual(g.map((x) => x.label), ["Main Card", "More Fights"]);
 });
 
 test("event page shows section headers", () => {
   const html = eventPage({ id: "e", title: "UFC 1", startsAt: "2026-12-13T01:00:00Z", mainCardAt: "2026-12-13T01:00:00Z",
     prelimsAt: "2026-12-12T23:00:00Z", status: "upcoming", venue: "", bouts: [b("m", "main"), b("p", "prelims")] }, {});
-  assert.match(html, /<h3 class="seg seg-main"><span class="seg-name">Main card<\/span>/);
+  assert.match(html, /<h3 class="seg seg-main"><span class="seg-name">Main Card<\/span>/);
   assert.match(html, /seg-name">Prelims</);
 });

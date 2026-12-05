@@ -10,7 +10,7 @@ export function sectionOf(raw) {
   return null;
 }
 
-const LABELS = { main: "Main card", prelims: "Prelims", early: "Early prelims" };
+const LABELS = { main: "Main Card", prelims: "Prelims", early: "Early Prelims" };
 const TIME_FIELD = { main: "mainCardAt", prelims: "prelimsAt", early: "earlyPrelimsAt" };
 
 // Returns [{ key, label, time, bouts }]. With no section data at all, one
@@ -25,6 +25,6 @@ export function groupBouts(event) {
   const out = ["main", "prelims", "early"]
     .filter((k) => groups[k].length)
     .map((k) => ({ key: k, label: LABELS[k], time: event[TIME_FIELD[k]] ?? null, bouts: groups[k] }));
-  if (groups.other.length) out.push({ key: "other", label: "More fights", time: null, bouts: groups.other });
+  if (groups.other.length) out.push({ key: "other", label: "More Fights", time: null, bouts: groups.other });
   return out;
 }
