@@ -1,7 +1,7 @@
 import { fetchUfcEvents, fetchUfcEvent } from "./ufc.js";
 import { sampleUfcEvents } from "./sample.js";
 import { eventPage, notFoundPage, sitemap } from "./pages.js";
-import { CARD_OVERRIDES } from "./overrides.js";
+import { CARD_OVERRIDES, VENUE_OVERRIDES } from "./overrides.js";
 import { runFootball, readLeague } from "./football.js";
 import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from "./seasons.js";
 import { fighterResponse, fighterSlugs } from "./fighters.js";
@@ -63,11 +63,24 @@ function overrideFor(e) {
   return key ? CARD_OVERRIDES[key] : undefined;
 }
 
+// Same matching as overrideFor, for the hand-entered venue list.
+function venueFor(e) {
+  if (VENUE_OVERRIDES[e.id]) return VENUE_OVERRIDES[e.id];
+  const day = String(e.startsAt ?? "").slice(0, 10);
+  const key = day && Object.keys(VENUE_OVERRIDES).find((k) => k.endsWith(day));
+  return key ? VENUE_OVERRIDES[key] : "";
+}
+
 function withCards(events, cards) {
   return events.map((e) => {
-    if (e.bouts?.length) return e;
+    let out = e;
+    if (!e.venue) {
+      const venue = venueFor(e);
+      if (venue) out = { ...out, venue };
+    }
+    if (e.bouts?.length) return out;
     const bouts = cards[e.id]?.length ? cards[e.id] : overrideFor(e);
-    return bouts?.length ? { ...e, bouts } : e;
+    return bouts?.length ? { ...out, bouts } : out;
   });
 }
 
@@ -102,7 +115,7 @@ async function refreshCard(env, event) {
     await env.SCHEDULE.put(CARDS_KEY, JSON.stringify(cards));
     if (payload) {
       payload.events = payload.events.map((e) =>
-        e.id === event.id && bouts.length ? { ...e, bouts, ...(full.mainCardAt ? { mainCardAt: full.mainCardAt } : {}), ...(full.prelimsAt ? { prelimsAt: full.prelimsAt } : {}) } : e,
+        e.id === event.id && bouts.length ? { ...e, bouts, ...(full.venue && !e.venue ? { venue: full.venue } : {}), ...(full.mainCardAt ? { mainCardAt: full.mainCardAt } : {}), ...(full.prelimsAt ? { prelimsAt: full.prelimsAt } : {}) } : e,
       );
       await env.SCHEDULE.put(KV_KEY, JSON.stringify(payload));
     }

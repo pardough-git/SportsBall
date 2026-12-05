@@ -45,10 +45,19 @@ export function normalizeStatus(raw) {
   return "upcoming";
 }
 
-function venueText(v) {
-  if (!v) return "";
-  if (typeof v === "string") return v;
-  return [v.name, v.city, v.region ?? v.state, v.country].filter(Boolean).join(", ");
+const placeName = (x) => (x && typeof x === "object" ? x.name ?? x.code ?? "" : x ?? "");
+
+export function venueText(v, e = {}) {
+  if (typeof v === "string" && v.trim()) return v.trim();
+  const o = v && typeof v === "object" ? v : {};
+  const parts = [
+    o.name ?? e.venue_name,
+    placeName(o.city ?? e.city),
+    placeName(o.region ?? o.state ?? e.region ?? e.state),
+    placeName(o.country ?? e.country),
+  ].map((x) => String(x ?? "").trim()).filter(Boolean);
+  if (!parts.length && typeof e.location === "string") return e.location.trim();
+  return [...new Set(parts)].join(", ");
 }
 
 function fighterName(f) {
@@ -79,7 +88,7 @@ export function normalizeEvent(e) {
     prelimsAt: e.prelims_at ?? null,
     earlyPrelimsAt: e.early_prelims_at ?? null,
     status: normalizeStatus(e.status),
-    venue: venueText(e.venue),
+    venue: venueText(e.venue, e),
     bouts,
   };
 }
