@@ -588,3 +588,18 @@ export const CARD_OVERRIDES = {
     }
   ]
 };
+
+// Hand-entered venues, same keys as above. Used only when the API gives no
+// venue for that event. Source: ufcalendar.com schedule pages, 2026-12-05.
+export const VENUE_OVERRIDES = {
+  "ufc-fight-night-2026-12-05": "The Venue, Riyadh, Saudi Arabia",
+  "ufc-335-2026-12-13": "T-Mobile Arena, Las Vegas, NV",
+  "ufc-fight-night-2027-01-17": "American Airlines Center, Dallas, TX",
+  "ufc-fight-night-2027-01-23": "Meta Apex, Las Vegas, NV",
+  "ufc-336-2027-01-30": "Scotiabank Arena, Toronto, Canada",
+  "ufc-fight-night-2027-02-06": "Afterpay Arena, Sydney Olympic Park, Australia",
+  "ufc-fight-night-2027-02-13": "Rocket Arena, Cleveland, OH",
+  "ufc-337-2027-02-20": "Kia Center, Orlando, FL",
+  "ufc-fight-night-2027-02-27": "Meta Apex, Las Vegas, NV",
+  "ufc-fight-night-2027-03-06": "Meta Apex, Las Vegas, NV",
+};
