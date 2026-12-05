@@ -94,10 +94,18 @@ export function eventPage(event, env) {
     event.earlyPrelimsAt && `<li><span>Early prelims</span>${t(event.earlyPrelimsAt)}</li>`,
   ].filter(Boolean);
   if (!times.length) times.push(`<li><span>Starts</span>${t(event.startsAt)}</li>`);
-  const boutLi = (b) =>
-    `<li class="bout"><div class="names">${fighterName(b.a)}<span class="vs">vs</span>${fighterName(b.b)}</div><div class="meta">${esc(
+  // Winner first and bold with a W, loser dimmed; live fights get a tag.
+  const side = (name, b, key) =>
+    !b.winner ? fighterName(name)
+      : `<span class="side ${b.winner === key ? "won" : "lost"}">${fighterName(name)}${b.winner === key ? `<span class="wmark">W</span>` : ""}</span>`;
+  const boutLi = (b) => {
+    const [x, y] = b.winner === "b" ? [["b", b.b], ["a", b.a]] : [["a", b.a], ["b", b.b]];
+    const tag = b.live ? `<span class="fight-tag">Live now</span>` : b.next ? `<span class="fight-tag">Up next</span>` : "";
+    return `<li class="bout${b.live ? " live" : ""}${b.winner ? " done" : ""}"><div class="names">${side(x[1], b, x[0])}<span class="vs">${b.winner ? "def." : "vs"}</span>${side(y[1], b, y[0])}</div><div class="meta">${tag}${esc(
       [b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · "),
     )}</div></li>`;
+  };
+  const anyResult = event.bouts.some((b) => b.winner || b.live);
   const groups = groupBouts(event);
   const bouts = groups.length
     ? groups
@@ -117,7 +125,7 @@ export function eventPage(event, env) {
   <ul class="start-times">${times.join("")}</ul>
   ${ufcIsAhead(event) ? `<div class="actions">${calMenuHtml(calPath.ufc(event.id), ufcCalEvent(event))}</div>` : ""}
   ${watchBox(event, env)}
-  <section class="event card-full"><h2 class="pad">Fight card</h2>${bouts}</section>
+  <section class="event card-full"><h2 class="pad">${anyResult ? "Fight card &amp; results" : "Fight card"}</h2>${bouts}${anyResult ? `<p class="small pad">Results from ESPN, unofficial until confirmed by the commission.</p>` : ""}</section>
 </article>`;
   const jsonLd = {
     "@context": "https://schema.org",

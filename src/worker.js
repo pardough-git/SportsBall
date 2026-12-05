@@ -8,6 +8,7 @@ import { fighterResponse, fighterSlugs } from "./fighters.js";
 import { calendarResponse } from "./calendar-feed.js";
 import { affiliateLinks } from "./watch.js";
 import { liveApi } from "./live.js";
+import { refreshResults, withResults, RESULTS_KEY } from "./ufc-results.js";
 import { readBoxing, boxingApi, boxingEventResponse, boxerResponse, boxerSlugs, eventHref } from "./boxing.js";
 
 const UFC_CRON = "15 */8 * * *";
@@ -164,8 +165,8 @@ export async function runScheduled(env, scheduledTime = Date.now()) {
 
 async function readUfc(env) {
   if (env.SCHEDULE) {
-    const cached = await env.SCHEDULE.get(KV_KEY, "json");
-    if (cached && cached.events?.length) return { ...cached, events: withCards(cached.events, {}) };
+    const [cached, results] = await Promise.all([env.SCHEDULE.get(KV_KEY, "json"), env.SCHEDULE.get(RESULTS_KEY, "json").catch(() => null)]);
+    if (cached && cached.events?.length) return { ...cached, events: withResults(withCards(cached.events, {}), results) };
     const { lastAttempt } = await getStatus(env);
     if (!lastAttempt || Date.now() - Date.parse(lastAttempt) > RETRY_MS) {
       const fresh = await refreshList(env);
@@ -223,6 +224,7 @@ export default {
           cachedEvents: cached?.events?.length ?? 0,
           cachedAt: cached?.updatedAt ?? null,
           ...(await getStatus(env)),
+          results: await env.SCHEDULE?.get(RESULTS_KEY, "json").then((r) => ({ updatedAt: r?.updatedAt ?? null, lastError: r?.lastError ?? null, events: Object.keys(r?.events ?? {}).length })).catch(() => null),
           football: Object.fromEntries(
             await Promise.all(["nfl", "cfb"].map(async (l) => {
               const c = await env.SCHEDULE?.get(`${l}:games`, "json");
@@ -278,8 +280,13 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    // The UFC cron keeps its own budget; every other run is football.
+    // The UFC cron keeps its own budget; every other run is football plus
+    // UFC results.
     if (event.cron === UFC_CRON) ctx.waitUntil(runScheduled(env, event.scheduledTime));
-    else ctx.waitUntil(runFootball(env, event.scheduledTime));
+    else {
+      ctx.waitUntil(runFootball(env, event.scheduledTime));
+      // UFC results from ESPN: only while an event is on or just ended.
+      ctx.waitUntil(refreshResults(env, event.scheduledTime));
+    }
   },
 };
