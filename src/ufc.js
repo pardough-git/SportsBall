@@ -1,0 +1,62 @@
+// Turns UFCalendar API events into the small shape the page uses.
+// Field names follow https://www.ufcalendar.com/developers/ufc-api and are
+// read defensively, since parts of the schema are not fully documented.
+
+const UPSTREAM = "https://api.ufcalendar.com/v1/events?org=ufc";
+
+export async function fetchUfcEvents(apiKey, fetchImpl = fetch) {
+  const res = await fetchImpl(UPSTREAM, {
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`UFCalendar responded ${res.status}`);
+  const body = await res.json();
+  const list = Array.isArray(body?.data) ? body.data : body?.data?.events ?? [];
+  return list.map(normalizeEvent).filter(Boolean);
+}
+
+export function normalizeStatus(raw) {
+  const s = String(raw ?? "").toLowerCase();
+  if (["live", "in_progress", "in-progress", "ongoing"].includes(s)) return "live";
+  if (["completed", "final", "finished", "complete"].includes(s)) return "completed";
+  if (["cancelled", "canceled", "postponed"].includes(s)) return "cancelled";
+  return "upcoming";
+}
+
+function venueText(v) {
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  return [v.name, v.city, v.region ?? v.state, v.country].filter(Boolean).join(", ");
+}
+
+function fighterName(f) {
+  if (!f) return "TBA";
+  return typeof f === "string" ? f : f.name ?? "TBA";
+}
+
+export function normalizeEvent(e) {
+  if (!e || !e.starts_at) return null;
+  const bouts = (Array.isArray(e.card) ? e.card : []).map((b) => ({
+    a: fighterName(b.fighter_a),
+    b: fighterName(b.fighter_b),
+    weightClass: b.weight_class ?? "",
+    isTitle: Boolean(b.is_title),
+    isMain: Boolean(b.is_main),
+    section: b.card_section ?? "",
+    result: b.result
+      ? [b.result.method, b.result.round && `R${b.result.round}`, b.result.time]
+          .filter(Boolean)
+          .join(" · ")
+      : "",
+  }));
+  return {
+    id: e.slug ?? e.id ?? e.starts_at,
+    title: e.title ?? "UFC event",
+    startsAt: e.starts_at,
+    mainCardAt: e.main_card_at ?? null,
+    prelimsAt: e.prelims_at ?? null,
+    earlyPrelimsAt: e.early_prelims_at ?? null,
+    status: normalizeStatus(e.status),
+    venue: venueText(e.venue),
+    bouts,
+  };
+}

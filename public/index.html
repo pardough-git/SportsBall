@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>UFC Schedule: Live Now and Every Upcoming Card | FullSlate</title>
+  <meta name="description" content="Every announced UFC card, including next year's events, with main card and prelim start times in your time zone. Live events first.">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Full<span>Slate</span></a>
+    <nav class="sports" aria-label="Sports">
+      <a class="active" href="/" aria-current="page">UFC</a>
+      <span class="soon" title="Coming soon">NFL</span>
+      <span class="soon" title="Coming soon">College FB</span>
+      <span class="soon" title="Coming soon">NBA</span>
+      <span class="soon" title="Coming soon">NHL</span>
+    </nav>
+  </header>
+
+  <main id="app">
+    <p class="status" id="status">Loading schedule…</p>
+    <section id="live" hidden>
+      <h2><span class="dot"></span>Live now</h2>
+      <div class="list"></div>
+    </section>
+    <section id="upcoming" hidden>
+      <h2>Upcoming</h2>
+      <div class="list"></div>
+    </section>
+    <details id="past" class="past" hidden>
+      <summary>Recent results</summary>
+      <div class="list"></div>
+    </details>
+  </main>
+
+  <footer class="foot">
+    <p id="tz"></p>
+    <p id="updated"></p>
+    <p class="small">FullSlate is independent and not affiliated with the UFC or any league.</p>
+  </footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

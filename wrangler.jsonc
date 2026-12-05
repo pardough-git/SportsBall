@@ -1,0 +1,18 @@
+{
+  // FullSlate: Cloudflare Worker + static assets.
+  "name": "fullslate",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Refresh schedule data every 6 hours (about 120 upstream calls a month).
+  "triggers": { "crons": ["15 */6 * * *"] },
+  "kv_namespaces": [
+    // KV namespace "fullslate-schedule"
+    { "binding": "SCHEDULE", "id": "9f9f3758ace54a05a45a54f8f47c5255" }
+  ]
+  // Secret (not stored in git): npx wrangler secret put UFCALENDAR_KEY
+}
