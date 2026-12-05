@@ -10,8 +10,9 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/ufc/*", "/sitemap.xml"]
   },
-  // Refresh schedule data every 6 hours (about 120 upstream calls a month).
-  "triggers": { "crons": ["15 */6 * * *"] },
+  // Refresh schedule data every 8 hours (about 93 upstream calls a month,
+  // under the free plan's 100). src/worker.js also enforces a monthly cap.
+  "triggers": { "crons": ["15 */8 * * *"] },
   "kv_namespaces": [
     // KV namespace "fullslate-schedule"
     { "binding": "SCHEDULE", "id": "9f9f3758ace54a05a45a54f8f47c5255" }

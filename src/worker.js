@@ -4,9 +4,12 @@ import { eventPage, notFoundPage, sitemap } from "./pages.js";
 
 const KV_KEY = "ufc:events";
 const STATUS_KEY = "ufc:status";
-// The free UFCalendar plan allows 100 calls a month, so visitor-triggered
-// refreshes are limited to one every 10 minutes. Cron refreshes always run.
-const RETRY_MS = 10 * 60 * 1000;
+// The free UFCalendar plan allows 100 calls a month. Visitors never call the
+// API: they read the KV cache. The cron runs 3 times a day; a visitor can only
+// trigger a fetch when the cache is empty and nothing was tried in 8 hours.
+// A hard monthly cap stops all fetches before the limit, whatever happens.
+const RETRY_MS = 8 * 60 * 60 * 1000;
+export const MONTHLY_CAP = 95;
 
 async function getStatus(env) {
   return (await env.SCHEDULE?.get(STATUS_KEY, "json")) ?? {};
@@ -14,19 +17,27 @@ async function getStatus(env) {
 
 async function refreshUfc(env) {
   if (!env.UFCALENDAR_KEY || !env.SCHEDULE) return null;
-  const status = { lastAttempt: new Date().toISOString() };
+  const month = new Date().toISOString().slice(0, 7);
+  const prevStatus = await getStatus(env);
+  const used = prevStatus.month === month ? prevStatus.callsThisMonth ?? 0 : 0;
+  const cap = Number(env.UFC_MONTHLY_CAP ?? MONTHLY_CAP);
+  if (used >= cap) {
+    console.warn(`UFC monthly cap reached (${used}/${cap}); skipping refresh`);
+    return null;
+  }
+  const status = { lastAttempt: new Date().toISOString(), month, callsThisMonth: used + 1 };
+  await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...prevStatus, ...status }));
   try {
     const events = await fetchUfcEvents(env.UFCALENDAR_KEY);
     const payload = { updatedAt: status.lastAttempt, source: "ufcalendar", events };
     await env.SCHEDULE.put(KV_KEY, JSON.stringify(payload));
     status.lastSuccess = status.lastAttempt;
     status.lastCount = events.length;
-    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify(status));
+    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...status, lastError: null }));
     return payload;
   } catch (err) {
     status.lastError = String(err?.message ?? err);
-    const prev = await getStatus(env);
-    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...prev, ...status }));
+    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...prevStatus, ...status }));
     console.error("UFC refresh failed:", status.lastError);
     return null;
   }
@@ -45,6 +56,8 @@ async function readUfc(env) {
   }
   return { updatedAt: new Date().toISOString(), source: "sample", events: sampleUfcEvents() };
 }
+
+export { refreshUfc, readUfc };
 
 export default {
   async fetch(request, env) {
