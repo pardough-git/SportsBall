@@ -159,7 +159,7 @@ async function load() {
   clearTimeout(timer);
   let live = false;
   try {
-    const res = await fetch(`/api/${league}`);
+    const res = await fetch(`/api/${league}?t=${Math.floor(Date.now() / 15_000)}`, { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     live = data.live;
