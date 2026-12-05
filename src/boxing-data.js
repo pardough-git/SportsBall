@@ -235,8 +235,10 @@ export const BOXING_EVENTS = [
 ];
 
 // Wikipedia article titles for boxers whose plain name or "Name (boxer)" is
-// not their article (used by scripts/build-boxers.mjs).
+// not their article (used by scripts/build-boxers.mjs). false skips a boxer
+// whose likely titles belong to someone else.
 export const BOXER_WIKI = {
+  "liam-wilson": false, // "Liam Wilson (boxer)" is a different fighter
   "michal-cieslak": "Michał Cieślak (boxer)",
   "rene-santiago": "René Santiago",
 };

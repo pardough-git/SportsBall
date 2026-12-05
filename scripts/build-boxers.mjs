@@ -159,6 +159,7 @@ export function scheduleBoxers(events = BOXING_EVENTS) {
 }
 
 async function findRecord(slug, name) {
+  if (BOXER_WIKI[slug] === false) return null;
   const plain = name.replace(/\s+(Jr\.?|Sr\.?)$/i, "");
   const titles = [...new Set([BOXER_WIKI[slug], `${name} (boxer)`, name, plain !== name ? `${plain} (boxer)` : null, plain !== name ? plain : null].filter(Boolean))];
   for (const t of titles) {
