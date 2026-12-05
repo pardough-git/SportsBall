@@ -1,46 +1,102 @@
-import { fetchUfcEvents } from "./ufc.js";
+import { fetchUfcEvents, fetchUfcEvent } from "./ufc.js";
 import { sampleUfcEvents } from "./sample.js";
 import { eventPage, notFoundPage, sitemap } from "./pages.js";
 
 const KV_KEY = "ufc:events";
+const CARDS_KEY = "ufc:cards";
 const STATUS_KEY = "ufc:status";
-// The free UFCalendar plan allows 100 calls a month. Visitors never call the
-// API: they read the KV cache. The cron runs 3 times a day; a visitor can only
-// trigger a fetch when the cache is empty and nothing was tried in 8 hours.
-// A hard monthly cap stops all fetches before the limit, whatever happens.
+// Free UFCalendar plan: 100 calls a month. Visitors never call the API; they
+// read the KV cache. The cron runs 3 times a day (00:15, 08:15, 16:15 UTC):
+//   00:15  event list (dates, times, venues)
+//   08:15  full fight card for the next event
+//   16:15  full fight card for the event after it, or the next event again
+//          when it is less than 2 days away (late card changes)
+// About 93 calls a month. A hard cap of 95 stops every call past that.
 const RETRY_MS = 8 * 60 * 60 * 1000;
 export const MONTHLY_CAP = 95;
+const DAY = 24 * 3600 * 1000;
 
 async function getStatus(env) {
   return (await env.SCHEDULE?.get(STATUS_KEY, "json")) ?? {};
 }
 
-async function refreshUfc(env) {
+// Runs fn() only if this month's call budget allows it, and records the result.
+async function budgeted(env, label, fn) {
   if (!env.UFCALENDAR_KEY || !env.SCHEDULE) return null;
   const month = new Date().toISOString().slice(0, 7);
-  const prevStatus = await getStatus(env);
-  const used = prevStatus.month === month ? prevStatus.callsThisMonth ?? 0 : 0;
+  const prev = await getStatus(env);
+  const used = prev.month === month ? prev.callsThisMonth ?? 0 : 0;
   const cap = Number(env.UFC_MONTHLY_CAP ?? MONTHLY_CAP);
   if (used >= cap) {
-    console.warn(`UFC monthly cap reached (${used}/${cap}); skipping refresh`);
+    console.warn(`UFC monthly cap reached (${used}/${cap}); skipping ${label}`);
     return null;
   }
-  const status = { lastAttempt: new Date().toISOString(), month, callsThisMonth: used + 1 };
-  await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...prevStatus, ...status }));
+  const now = new Date().toISOString();
+  const status = { ...prev, month, callsThisMonth: used + 1, lastAttempt: now, lastCall: label };
+  await env.SCHEDULE.put(STATUS_KEY, JSON.stringify(status));
   try {
-    const events = await fetchUfcEvents(env.UFCALENDAR_KEY);
-    const payload = { updatedAt: status.lastAttempt, source: "ufcalendar", events };
-    await env.SCHEDULE.put(KV_KEY, JSON.stringify(payload));
-    status.lastSuccess = status.lastAttempt;
-    status.lastCount = events.length;
-    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...status, lastError: null }));
-    return payload;
+    const result = await fn();
+    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...status, lastSuccess: now, lastError: null }));
+    return result;
   } catch (err) {
-    status.lastError = String(err?.message ?? err);
-    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...prevStatus, ...status }));
-    console.error("UFC refresh failed:", status.lastError);
+    const msg = String(err?.message ?? err);
+    await env.SCHEDULE.put(STATUS_KEY, JSON.stringify({ ...status, lastError: `${label}: ${msg}` }));
+    console.error(`UFC ${label} failed:`, msg);
     return null;
   }
+}
+
+function withCards(events, cards) {
+  return events.map((e) => (!e.bouts?.length && cards[e.id]?.length ? { ...e, bouts: cards[e.id] } : e));
+}
+
+async function refreshList(env) {
+  return budgeted(env, "list", async () => {
+    const events = await fetchUfcEvents(env.UFCALENDAR_KEY);
+    const cards = (await env.SCHEDULE.get(CARDS_KEY, "json")) ?? {};
+    const payload = { updatedAt: new Date().toISOString(), source: "ufcalendar", events: withCards(events, cards) };
+    await env.SCHEDULE.put(KV_KEY, JSON.stringify(payload));
+    return payload;
+  });
+}
+
+// Upcoming or live events, soonest first.
+function nextEvents(events, now = Date.now()) {
+  return events
+    .filter((e) => e.status !== "completed" && e.status !== "cancelled" && Date.parse(e.startsAt) > now - DAY)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+}
+
+async function refreshCard(env, event) {
+  if (!event) return null;
+  return budgeted(env, `card:${event.id}`, async () => {
+    const full = await fetchUfcEvent(env.UFCALENDAR_KEY, event.id);
+    const bouts = full?.bouts ?? [];
+    const cards = (await env.SCHEDULE.get(CARDS_KEY, "json")) ?? {};
+    if (bouts.length) cards[event.id] = bouts;
+    // Keep only cards for events still in the list.
+    const payload = await env.SCHEDULE.get(KV_KEY, "json");
+    const ids = new Set((payload?.events ?? []).map((e) => e.id));
+    for (const k of Object.keys(cards)) if (!ids.has(k)) delete cards[k];
+    await env.SCHEDULE.put(CARDS_KEY, JSON.stringify(cards));
+    if (payload) {
+      payload.events = payload.events.map((e) =>
+        e.id === event.id && bouts.length ? { ...e, bouts, ...(full.mainCardAt ? { mainCardAt: full.mainCardAt } : {}), ...(full.prelimsAt ? { prelimsAt: full.prelimsAt } : {}) } : e,
+      );
+      await env.SCHEDULE.put(KV_KEY, JSON.stringify(payload));
+    }
+    return bouts.length;
+  });
+}
+
+export async function runScheduled(env, scheduledTime = Date.now()) {
+  const hour = new Date(scheduledTime).getUTCHours();
+  const cached = await env.SCHEDULE?.get(KV_KEY, "json");
+  if (hour < 8 || !cached?.events?.length) return refreshList(env);
+  const [first, second] = nextEvents(cached.events, scheduledTime);
+  if (hour < 16) return refreshCard(env, first);
+  const soon = first && Date.parse(first.startsAt) - scheduledTime < 2 * DAY;
+  return refreshCard(env, soon || !second ? first : second);
 }
 
 async function readUfc(env) {
@@ -49,7 +105,7 @@ async function readUfc(env) {
     if (cached && cached.events?.length) return cached;
     const { lastAttempt } = await getStatus(env);
     if (!lastAttempt || Date.now() - Date.parse(lastAttempt) > RETRY_MS) {
-      const fresh = await refreshUfc(env);
+      const fresh = await refreshList(env);
       if (fresh?.events?.length) return fresh;
     }
     if (cached) return cached;
@@ -57,6 +113,7 @@ async function readUfc(env) {
   return { updatedAt: new Date().toISOString(), source: "sample", events: sampleUfcEvents() };
 }
 
+const refreshUfc = refreshList;
 export { refreshUfc, readUfc };
 
 export default {
@@ -104,7 +161,7 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(refreshUfc(env));
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runScheduled(env, event.scheduledTime));
   },
 };

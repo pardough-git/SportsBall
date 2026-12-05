@@ -76,7 +76,7 @@ export function eventPage(event, env) {
           )}</div></li>`,
         )
         .join("")}</ul>`
-    : `<p class="empty">Fight card not announced yet.</p>`;
+    : `<p class="empty">Full fight card coming soon.</p>`;
   const body = `
 <article class="event-page">
   <p class="crumbs"><a href="/">UFC schedule</a></p>

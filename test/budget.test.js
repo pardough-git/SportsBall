@@ -25,3 +25,33 @@ test("visitors read the cache and don't call the API", async () => {
   for (let i = 0; i < 50; i++) await readUfc(env);
   assert.equal(calls, 1); // one first-visit attempt, then none for 8 hours
 });
+
+test("cron fills fight cards for the next events within budget", async () => {
+  const day = 24 * 3600e3;
+  const t0 = Date.UTC(2026, 11, 5, 0, 15);
+  const list = [
+    { slug: "ufc-fn-a", title: "UFC Fight Night: A vs B", starts_at: new Date(t0 + 0.5 * day).toISOString(), status: "scheduled" },
+    { slug: "ufc-335", title: "UFC 335", starts_at: new Date(t0 + 7 * day).toISOString(), status: "scheduled" },
+  ];
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url).includes("?org=ufc")) return Response.json({ data: list });
+    const slug = String(url).split("/").pop();
+    return Response.json({ data: { ...list.find((e) => e.slug === slug),
+      card: [{ fighter_a: { name: "A" }, fighter_b: { name: "B" }, weight_class: "Middleweight", is_main: true }] } });
+  };
+  const { runScheduled } = await import("../src/worker.js");
+  const env = { UFCALENDAR_KEY: "k", SCHEDULE: fakeKV() };
+  await runScheduled(env, t0);               // list
+  await runScheduled(env, t0 + 8 * 3600e3);  // card for next event
+  await runScheduled(env, t0 + 16 * 3600e3); // next event is <2 days away: refresh it again
+  const data = await readUfc(env);
+  assert.equal(urls.length, 3);
+  assert.ok(urls[1].endsWith("/ufc-fn-a"));
+  assert.ok(urls[2].endsWith("/ufc-fn-a"));
+  assert.equal(data.events[0].bouts[0].a, "A");
+  // A new list fetch keeps the stored card.
+  await runScheduled(env, t0 + day);
+  assert.equal((await readUfc(env)).events[0].bouts.length, 1);
+});
