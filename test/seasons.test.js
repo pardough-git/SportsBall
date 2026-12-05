@@ -86,3 +86,25 @@ for (const league of ["nfl", "cfb"]) {
     }
   });
 }
+
+test("NFL division standings from final scores", async () => {
+  const { nflStandings, NFL_DIVISIONS } = await import("../src/seasons.js");
+  assert.equal(Object.values(NFL_DIVISIONS).flat().length, 32);
+  const t = (full, name, score, winner) => ({ ...team(full, name, score, winner) });
+  const data = { weeks: [
+    { seasonType: 2, week: 1, games: [
+      game("a", "2026-09-10T00:20:00Z", "final", t("Kansas City Chiefs", "Chiefs", "27", true), t("Denver Broncos", "Broncos", "20")),
+      game("b", "2026-09-10T00:20:00Z", "final", t("Las Vegas Raiders", "Raiders", "10"), t("Buffalo Bills", "Bills", "13", true)),
+      game("c", "2026-09-17T00:20:00Z", "upcoming", t("Los Angeles Chargers", "Chargers"), t("Kansas City Chiefs", "Chiefs")),
+    ] },
+    { seasonType: 3, week: 1, games: [game("p", "2027-01-10T00:20:00Z", "final", t("Kansas City Chiefs", "Chiefs", "0"), t("Denver Broncos", "Broncos", "30", true))] },
+  ] };
+  const west = nflStandings(data).find((d) => d.division === "AFC West").teams;
+  assert.deepEqual(west.map((r) => [r.slug, r.w, r.l, r.dw, r.dl]), [
+    ["kansas-city-chiefs", 1, 0, 1, 0], ["los-angeles-chargers", 0, 0, 0, 0], ["las-vegas-raiders", 0, 1, 0, 0], ["denver-broncos", 0, 1, 0, 1],
+  ]); // playoff game not counted; Raiders ahead on point differential
+  const html = weekPage("nfl", { ...data, weeks: data.weeks }, data.weeks[0]);
+  assert.match(html, /id="standings"/);
+  assert.match(html, /href="#standings"/);
+  assert.doesNotMatch(weekPage("cfb", data, data.weeks[0]), /id="standings"/);
+});
