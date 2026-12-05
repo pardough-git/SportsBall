@@ -2,6 +2,8 @@
 // No key needed. Visitors never call ESPN: a cron fetches into KV and the
 // pages read the cached JSON. Swap this module for a paid feed later.
 
+import { teamSlug } from "../public/team-slug.js";
+
 export const LEAGUES = {
   nfl: {
     key: "nfl",
@@ -44,6 +46,7 @@ function teamOf(c) {
   const record = (c?.records ?? []).find((r) => r.type === "total" || r.name === "overall" || r.name === "All Splits")?.summary
     ?? c?.records?.[0]?.summary ?? "";
   return {
+    slug: teamSlug(t.displayName ?? t.shortDisplayName ?? ""),
     name: t.shortDisplayName ?? t.displayName ?? t.name ?? "TBD",
     full: t.displayName ?? t.shortDisplayName ?? "TBD",
     abbr: t.abbreviation ?? "",

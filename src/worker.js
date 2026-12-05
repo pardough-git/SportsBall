@@ -3,6 +3,7 @@ import { sampleUfcEvents } from "./sample.js";
 import { eventPage, notFoundPage, sitemap } from "./pages.js";
 import { CARD_OVERRIDES } from "./overrides.js";
 import { runFootball, readLeague } from "./football.js";
+import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from "./seasons.js";
 import { fighterResponse, fighterSlugs } from "./fighters.js";
 
 const UFC_CRON = "15 */8 * * *";
@@ -181,6 +182,8 @@ export default {
         { headers: { "Cache-Control": "no-store" } },
       );
     }
+    const season = await seasonResponse(request, env, ctx);
+    if (season) return season;
     const fm = url.pathname.match(/^\/ufc\/fighter\/([^/]+)\/?$/);
     if (fm) return fighterResponse(request, env, fm[1], () => readUfc(env));
     const m = url.pathname.match(/^\/ufc\/([^/]+)\/?$/);
@@ -202,7 +205,13 @@ export default {
       const data = await readUfc(env);
       const events = data.source === "sample" ? [] : data.events;
       const fighters = await fighterSlugs(env, url.origin).catch(() => []);
-      return new Response(sitemap(events, fighters), {
+      const football = [];
+      for (const league of ["nfl", "cfb"]) {
+        const d = await mergedSeason(env, url.origin, league).catch(() => null);
+        for (const w of d?.weeks ?? []) football.push(weekPath(league, w.seasonType, w.week));
+        for (const slug of seasonSlugs(d)) football.push(teamHref(league, slug));
+      }
+      return new Response(sitemap(events, fighters, football), {
         headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
       });
     }

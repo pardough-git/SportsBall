@@ -1,0 +1,46 @@
+# Rebuilds the 2026 NFL and college football season data
+# (public/data/football/) from ESPN's public scoreboard every day and commits
+# it to main when something changed. The push triggers the usual Cloudflare
+# deploy. Live scores still come from the Worker's KV cache.
+# On pull requests that touch the builder, it only builds and uploads the
+# result as an artifact, so the data can be checked before merging.
+name: Football data
+on:
+  schedule:
+    - cron: "20 10 * * *" # daily, after late West Coast games are final
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/build-football.mjs
+      - .github/workflows/football-data.yml
+permissions:
+  contents: write
+concurrency:
+  group: football-data-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-football.mjs
+      - run: node --test test/seasons.test.js
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: football-data
+          path: public/data/football/
+      - name: Commit if changed
+        if: github.event_name != 'pull_request'
+        run: |
+          git add -A public/data/football
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "fullslate-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update football season data"
+          git pull --rebase origin main
+          git push origin HEAD:main
