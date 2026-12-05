@@ -47,6 +47,9 @@ function card(e, open) {
   } else {
     d.append(el("p", "empty", "Fight card not announced yet."));
   }
+  const more = el("a", "more", "Start times, full card & where to watch →");
+  more.href = `/ufc/${encodeURIComponent(e.id)}`;
+  d.append(more);
   return d;
 }
 
