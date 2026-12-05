@@ -146,3 +146,15 @@ details.cal[open] > summary::before { content: "– "; }
 .gmeta details.cal > summary { font-size: 12px; padding: 3px 10px; float: right; }
 .gmeta details.cal[open] .cal-opts { clear: both; }
 .seasonbar { margin: 4px 4px 0; font-size: 14px; }
+/* NFL standings */
+.standings-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.standings { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 4px; }
+.standings h3 { margin: 4px 0 6px; font-size: 15px; }
+.standings table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.standings th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: right; padding: 4px 0; }
+.standings th:first-child, .standings td:first-child { text-align: left; }
+.standings td { text-align: right; padding: 7px 0; border-top: 1px solid var(--line); }
+.standings td:first-child { font-weight: 600; }
+.standings .pos { color: #7ee2a0; }
+.standings .neg { color: #ff9b9d; }
+#standings { scroll-margin-top: 110px; }
