@@ -145,3 +145,4 @@ details.cal[open] > summary::before { content: "– "; }
 .gmeta details.cal[open] { flex-basis: 100%; }
 .gmeta details.cal > summary { font-size: 12px; padding: 3px 10px; float: right; }
 .gmeta details.cal[open] .cal-opts { clear: both; }
+.seasonbar { margin: 4px 4px 0; font-size: 14px; }
