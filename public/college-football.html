@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>College Football Scores &amp; Schedule: Live Games First | FullSlate</title>
+  <meta name="description" content="Every FBS game this week: live games at the top, then kickoff times in your time zone with TV channels and Top 25 ranks. Final scores tucked below.">
+  <link rel="canonical" href="https://fullslate.live/college-football">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-league="cfb">
+  <header class="top">
+    <a class="brand" href="/">Full<span>Slate</span></a>
+    <nav class="sports" aria-label="Sports">
+      <a href="/">UFC</a>
+      <a href="/nfl">NFL</a>
+      <a class="active" href="/college-football" aria-current="page">College FB</a>
+      <span class="soon" title="Coming soon">NBA</span>
+      <span class="soon" title="Coming soon">NHL</span>
+    </nav>
+  </header>
+
+  <main id="app">
+    <div class="pagehead">
+      <h1>College football <span id="week" class="weekno"></span></h1>
+      <label class="chip"><input type="checkbox" id="top25"> Top 25 only</label>
+    </div>
+    <p class="status" id="status">Loading games…</p>
+    <section id="live" hidden>
+      <h2><span class="dot"></span>Live now</h2>
+      <div class="list"></div>
+    </section>
+    <section id="upcoming" hidden>
+      <h2>Upcoming</h2>
+      <div class="list"></div>
+    </section>
+    <details id="final" class="past" hidden>
+      <summary>Final scores</summary>
+      <div class="list"></div>
+    </details>
+  </main>
+
+  <footer class="foot">
+    <p id="tz"></p>
+    <p id="updated"></p>
+    <p><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a></p>
+    <p class="small">FullSlate is independent and not affiliated with the NFL, NCAA, ESPN or any league.</p>
+  </footer>
+  <script type="module" src="/football.js"></script>
+</body>
+</html>

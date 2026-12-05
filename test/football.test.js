@@ -1,0 +1,140 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { normalizeScoreboard, isDue, runFootball, readLeague, kvKey, LIVE_EVERY_MIN, IDLE_EVERY_MIN } from "../src/football.js";
+import { groupGames } from "../public/football-sort.js";
+import worker from "../src/worker.js";
+
+const MIN = 60e3;
+const T0 = Date.UTC(2026, 11, 5, 17, 0); // a Saturday, noon ET
+
+function fakeKV() {
+  const m = new Map();
+  let writes = 0;
+  return {
+    m,
+    get writes() { return writes; },
+    async get(k, type) { const v = m.get(k); return v == null ? null : type === "json" ? JSON.parse(v) : v; },
+    async put(k, v) { writes++; m.set(k, v); },
+  };
+}
+
+function espnEvent(id, date, st, { home = "Ohio State", away = "Michigan", hs = "0", as = "0", rank = 99, clock = "" } = {}) {
+  return {
+    id, date,
+    competitions: [{
+      timeValid: true,
+      status: { type: { state: st, shortDetail: st === "in" ? `${clock} - 3rd` : st === "post" ? "Final" : "Sat 12:00 PM" } },
+      competitors: [
+        { homeAway: "home", score: hs, winner: st === "post" && Number(hs) > Number(as), curatedRank: { current: rank }, records: [{ type: "total", summary: "11-1" }], team: { id: "1", shortDisplayName: home, abbreviation: "H" } },
+        { homeAway: "away", score: as, curatedRank: { current: 99 }, records: [{ summary: "8-4" }], team: { id: "2", shortDisplayName: away, abbreviation: "A" } },
+      ],
+      situation: st === "in" ? { possession: "2", shortDownDistanceText: "2nd & 7", isRedZone: true } : {},
+      broadcasts: [{ names: ["FOX"] }, { names: ["FOX"] }],
+      venue: { fullName: "Lucas Oil Stadium", address: { city: "Indianapolis", state: "IN" } },
+      notes: [{ headline: "Big Ten Championship" }],
+    }],
+  };
+}
+
+test("normalizes ESPN games", () => {
+  const sb = normalizeScoreboard({
+    week: { number: 15 }, season: { type: 2, year: 2026 },
+    events: [espnEvent("2", new Date(T0 + 60 * MIN).toISOString(), "pre", { rank: 1 }), espnEvent("1", new Date(T0).toISOString(), "in", { hs: "14", as: "10", clock: "3:21" })],
+  });
+  assert.equal(sb.week, 15);
+  assert.deepEqual(sb.games.map((g) => g.id), ["1", "2"]);
+  const live = sb.games[0];
+  assert.equal(live.state, "live");
+  assert.equal(live.home.score, "14");
+  assert.equal(live.possession, "away");
+  assert.equal(live.down, "2nd & 7");
+  assert.equal(live.tv, "FOX");
+  assert.equal(live.home.rank, null); // 99 means unranked
+  assert.equal(sb.games[1].home.rank, 1);
+  assert.equal(sb.games[1].home.record, "11-1");
+  assert.equal(sb.games[1].down, "");
+});
+
+test("page order: live, then upcoming soonest first, then finals newest first", () => {
+  const g = (id, state, h) => ({ id, state, startsAt: new Date(T0 + h * 3600e3).toISOString(), home: {}, away: {} });
+  const out = groupGames([g("f1", "final", -5), g("u2", "upcoming", 5), g("l1", "live", -1), g("f2", "final", -2), g("u1", "upcoming", 2)]);
+  assert.deepEqual(out.live.map((x) => x.id), ["l1"]);
+  assert.deepEqual(out.upcoming.map((x) => x.id), ["u1", "u2"]);
+  assert.deepEqual(out.final.map((x) => x.id), ["f2", "f1"]);
+  const ranked = { ...g("r", "upcoming", 1), home: { rank: 5 } };
+  assert.deepEqual(groupGames([ranked, g("x", "upcoming", 1)], { top25: true }).upcoming.map((x) => x.id), ["r"]);
+});
+
+test("refreshes every 3 min during games, every 30 min otherwise, never both leagues in one run", () => {
+  const idle = { games: [{ state: "upcoming", startsAt: new Date(T0 + 5 * 3600e3).toISOString() }] };
+  const hot = { games: [{ state: "live", startsAt: new Date(T0).toISOString() }] };
+  const count = (league, cached) => {
+    let n = 0;
+    for (let m = 0; m < 60; m++) if (isDue(league, cached, T0 + m * MIN)) n++;
+    return n;
+  };
+  assert.equal(count("nfl", idle), 60 / IDLE_EVERY_MIN);
+  assert.equal(count("nfl", hot), 60 / LIVE_EVERY_MIN);
+  for (let m = 0; m < 600; m++) assert.ok(!(isDue("nfl", hot, T0 + m * MIN) && isDue("cfb", hot, T0 + m * MIN)));
+});
+
+test("a full game day stays well under the free KV write limit (1,000/day)", async () => {
+  const kv = fakeKV();
+  let fetches = 0;
+  let t = T0 - 3 * 3600e3;
+  // Both leagues have games on for 15 hours, and scores change on every fetch.
+  globalThis.fetch = async (url) => {
+    fetches++;
+    const st = t < T0 ? "pre" : t < T0 + 15 * 3600e3 ? "in" : "post";
+    return Response.json({ week: { number: 15 }, events: [espnEvent("1", new Date(T0).toISOString(), st, { clock: String(t) })] });
+  };
+  for (let m = 0; m < 24 * 60; m++, t += MIN) await runFootball({ SCHEDULE: kv }, t);
+  assert.ok(kv.writes < 700, `writes: ${kv.writes}`);
+  assert.ok(fetches < 800, `fetches: ${fetches}`);
+});
+
+test("idle refreshes with no changes cost no KV writes", async () => {
+  const kv = fakeKV();
+  globalThis.fetch = async () => Response.json({ week: { number: 15 }, events: [espnEvent("1", new Date(T0 + 48 * 3600e3).toISOString(), "pre")] });
+  for (let m = 0; m < 6 * 60; m++) await runFootball({ SCHEDULE: kv }, T0 + m * MIN);
+  assert.equal(kv.writes, 2); // first fill for each league
+});
+
+test("an ESPN outage records the error once and keeps old scores", async () => {
+  const kv = fakeKV();
+  globalThis.fetch = async () => Response.json({ week: { number: 15 }, events: [espnEvent("1", new Date(T0).toISOString(), "in")] });
+  await runFootball({ SCHEDULE: kv }, T0);
+  globalThis.fetch = async () => new Response("down", { status: 503 });
+  for (let m = 1; m < 120; m++) await runFootball({ SCHEDULE: kv }, T0 + m * MIN);
+  const nfl = JSON.parse(kv.m.get(kvKey("nfl")));
+  assert.equal(nfl.games.length, 1);
+  assert.match(nfl.lastError, /503/);
+  assert.ok(kv.writes <= 4, `writes: ${kv.writes}`);
+});
+
+test("visitors read KV and never call ESPN", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response("no", { status: 500 }); };
+  const env = { SCHEDULE: fakeKV(), ASSETS: { fetch: () => new Response("asset") } };
+  for (let i = 0; i < 20; i++) {
+    const res = await worker.fetch(new Request("https://fullslate.live/api/nfl"), env, { waitUntil() {} });
+    assert.equal(res.status, 200);
+    await worker.fetch(new Request("https://fullslate.live/api/cfb"), env, { waitUntil() {} });
+  }
+  assert.equal(calls, 0);
+  assert.deepEqual((await readLeague(env, "nfl")).games, []);
+});
+
+test("the UFC cron still runs UFC, and the minute cron runs football", async () => {
+  const urls = [];
+  globalThis.fetch = async (url) => { urls.push(String(url)); return Response.json({ data: [], events: [] }); };
+  const env = { SCHEDULE: fakeKV(), UFCALENDAR_KEY: "k" };
+  const ctx = { p: [], waitUntil(p) { this.p.push(p); } };
+  await worker.scheduled({ cron: "15 */8 * * *", scheduledTime: Date.UTC(2026, 11, 5, 0, 15) }, env, ctx);
+  await Promise.all(ctx.p);
+  assert.ok(urls.length === 1 && urls[0].includes("ufcalendar"));
+  urls.length = 0;
+  await worker.scheduled({ cron: "* * * * *", scheduledTime: Date.UTC(2026, 11, 5, 0, 16) }, env, ctx);
+  await Promise.all(ctx.p);
+  assert.ok(urls.length === 1 && urls[0].includes("espn.com"));
+});

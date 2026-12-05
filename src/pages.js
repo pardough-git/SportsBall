@@ -31,7 +31,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
   <a class="brand" href="/">Full<span>Slate</span></a>
   <nav class="sports" aria-label="Sports">
     <a class="active" href="/">UFC</a>
-    <span class="soon">NFL</span><span class="soon">College FB</span><span class="soon">NBA</span><span class="soon">NHL</span>
+    <a href="/nfl">NFL</a><a href="/college-football">College FB</a><span class="soon">NBA</span><span class="soon">NHL</span>
   </nav>
 </header>
 <main>${body}</main>
@@ -111,7 +111,7 @@ export function notFoundPage() {
 }
 
 export function sitemap(events) {
-  const urls = ["/", "/about", "/contact", "/privacy", ...events.map((e) => `/ufc/${encodeURIComponent(e.id)}`)];
+  const urls = ["/", "/nfl", "/college-football", "/about", "/contact", "/privacy", ...events.map((e) => `/ufc/${encodeURIComponent(e.id)}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${esc(SITE + u)}</loc></url>`).join("\n")}

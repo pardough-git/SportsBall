@@ -57,3 +57,27 @@ a { color: #ff6b6d; }
 .watch-btn { display: inline-block; align-self: flex-start; background: var(--accent); color: #fff; font-weight: 700; padding: 10px 16px; border-radius: 10px; text-decoration: none; }
 .watch-btn.plain { background: var(--panel); border: 1px solid var(--line); }
 .card-full .pad { padding: 14px 16px 0; margin: 0 0 10px; }
+/* Football pages */
+.pagehead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 4px 0; }
+.pagehead h1 { font-size: 20px; margin: 0; }
+.weekno { color: var(--muted); font-weight: 500; font-size: 15px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+.chip input { accent-color: var(--accent); margin: 0; }
+.day { font-size: 13px; color: var(--muted); font-weight: 600; margin: 14px 4px 6px; }
+.game { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0 0 8px; }
+.game.live { border-color: var(--live); }
+.game.redzone { box-shadow: inset 4px 0 0 var(--live); }
+.game.cancelled .tname { text-decoration: line-through; color: var(--muted); }
+.teams { display: grid; gap: 4px; min-width: 0; }
+.team { display: flex; align-items: baseline; gap: 8px; }
+.tname { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank { color: var(--muted); font-size: 12px; font-weight: 600; margin-right: 5px; }
+.ball { color: var(--gold); font-size: 10px; margin-left: 6px; vertical-align: 2px; }
+.rec { color: var(--muted); font-size: 12px; }
+.score { font-weight: 800; font-size: 18px; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.team.lost { color: var(--muted); }
+.team.lost .score { font-weight: 600; }
+.gstatus { min-width: 96px; justify-content: flex-end; font-size: 14px; font-weight: 600; text-align: right; color: var(--text); white-space: nowrap; border-left: 1px solid var(--line); padding-left: 12px; align-self: stretch; display: flex; align-items: center; }
+.game.live .gstatus { color: var(--live); }
+.game.final .gstatus { color: var(--muted); }
+.gmeta { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }

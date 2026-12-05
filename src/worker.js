@@ -2,6 +2,10 @@ import { fetchUfcEvents, fetchUfcEvent } from "./ufc.js";
 import { sampleUfcEvents } from "./sample.js";
 import { eventPage, notFoundPage, sitemap } from "./pages.js";
 import { CARD_OVERRIDES } from "./overrides.js";
+import { runFootball, readLeague } from "./football.js";
+
+const UFC_CRON = "15 */8 * * *";
+const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb" };
 
 const KV_KEY = "ufc:events";
 const CARDS_KEY = "ufc:cards";
@@ -136,13 +140,27 @@ async function readUfc(env) {
 const refreshUfc = refreshList;
 export { refreshUfc, readUfc };
 
+// Football JSON for the pages. Each Cloudflare location keeps a copy for 30
+// seconds, so many visitors share one KV read. Never calls ESPN.
+async function footballApi(request, env, ctx, league) {
+  const cache = globalThis.caches?.default;
+  const cacheKey = new Request(new URL(request.url).origin + "/api/" + league, { method: "GET" });
+  const hit = cache && (await cache.match(cacheKey));
+  if (hit) return hit;
+  const data = await readLeague(env, league);
+  const res = Response.json(data, { headers: { "Cache-Control": `public, max-age=${data.live ? 30 : 120}` } });
+  if (cache && ctx) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+  return res;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/ufc") {
       const data = await readUfc(env);
       return Response.json(data, { headers: { "Cache-Control": "public, max-age=60" } });
     }
+    if (FOOTBALL_API[url.pathname]) return footballApi(request, env, ctx, FOOTBALL_API[url.pathname]);
     if (url.pathname === "/api/status") {
       const cached = await env.SCHEDULE?.get(KV_KEY, "json");
       return Response.json(
@@ -152,6 +170,12 @@ export default {
           cachedEvents: cached?.events?.length ?? 0,
           cachedAt: cached?.updatedAt ?? null,
           ...(await getStatus(env)),
+          football: Object.fromEntries(
+            await Promise.all(["nfl", "cfb"].map(async (l) => {
+              const c = await env.SCHEDULE?.get(`${l}:games`, "json");
+              return [l, { games: c?.games?.length ?? 0, updatedAt: c?.updatedAt ?? null, lastError: c?.lastError ?? null, lastErrorAt: c?.lastErrorAt ?? null }];
+            })),
+          ),
         },
         { headers: { "Cache-Control": "no-store" } },
       );
@@ -182,6 +206,8 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runScheduled(env, event.scheduledTime));
+    // The UFC cron keeps its own budget; every other run is football.
+    if (event.cron === UFC_CRON) ctx.waitUntil(runScheduled(env, event.scheduledTime));
+    else ctx.waitUntil(runFootball(env, event.scheduledTime));
   },
 };
