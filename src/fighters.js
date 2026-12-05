@@ -66,7 +66,7 @@ export function fighterPage(f, next = null) {
       const opp = x.oppSlug ? `<a href="${fighterHref(x.oppSlug)}">${esc(x.opp)}</a>` : esc(x.opp);
       const how = [x.method && (x.detail ? `${x.method} (${x.detail})` : x.method), x.round && `R${x.round}${x.time ? ` ${x.time}` : ""}`].filter(Boolean).join(" · ");
       const tags = [x.wc, x.title ? "Title fight" : ""].filter(Boolean).join(" · ");
-      return `<li class="fight res-${esc(x.res || "NC").toLowerCase()}"><span class="res" title="${esc(RES[x.res] ?? "")}">${esc(x.res || "NC")}</span><div class="fight-body"><div class="opp">vs ${opp}</div><div class="how">${esc(how)}</div><div class="meta">${esc(x.event)} · ${esc(day(x.date))}${tags ? ` · ${esc(tags)}` : ""}</div></div></li>`;
+      return `<li class="fight res-${esc(x.res || "NC").toLowerCase()}"><span class="res" title="${esc(RES[x.res] ?? "")}">${esc(x.res || "NC")}</span><div class="fight-body"><div class="opp">vs ${opp}</div><div class="how">${esc(how)}</div><div class="meta">${x.ev ? `<a href="/ufc/${encodeURIComponent(x.ev)}">${esc(x.event)}</a>` : esc(x.event)} · ${esc(day(x.date))}${tags ? ` · ${esc(tags)}` : ""}</div></div></li>`;
     })
     .join("");
   const body = `

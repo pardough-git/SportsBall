@@ -9,6 +9,7 @@ import { calendarResponse } from "./calendar-feed.js";
 import { affiliateLinks } from "./watch.js";
 import { liveApi } from "./live.js";
 import { refreshResults, withResults, RESULTS_KEY } from "./ufc-results.js";
+import { pastListResponse, pastEventResponse, pastSlugs, PAST_PATH } from "./ufc-archive.js";
 import { readBoxing, boxingApi, boxingEventResponse, boxerResponse, boxerSlugs, eventHref } from "./boxing.js";
 
 const UFC_CRON = "15 */8 * * *";
@@ -245,9 +246,13 @@ export default {
     if (be) return boxingEventResponse(env, decodeURIComponent(be[1]));
     const fm = url.pathname.match(/^\/ufc\/fighter\/([^/]+)\/?$/);
     if (fm) return fighterResponse(request, env, fm[1], () => readUfc(env));
+    if (url.pathname === PAST_PATH || url.pathname === PAST_PATH + "/") return pastListResponse(request, env);
     const m = url.pathname.match(/^\/ufc\/([^/]+)\/?$/);
     if (m) {
       const id = decodeURIComponent(m[1]);
+      // Finished cards in the archive show official results from UFCStats.
+      const past = await pastEventResponse(request, env, id);
+      if (past) return past;
       const data = await readUfc(env);
       const event = data.events.find((e) => String(e.id) === id);
       const html = event ? eventPage(event, env) : notFoundPage();
@@ -264,7 +269,9 @@ export default {
       const data = await readUfc(env);
       const events = data.source === "sample" ? [] : data.events;
       const fighters = await fighterSlugs(env, url.origin).catch(() => []);
-      const football = [];
+      const football = [PAST_PATH];
+      const ids = new Set(events.map((e) => String(e.id)));
+      for (const s of await pastSlugs(env, url.origin).catch(() => [])) if (!ids.has(s)) football.push(`/ufc/${s}`);
       for (const e of (await readBoxing(env)).events) football.push(eventHref(e.id));
       for (const s of await boxerSlugs(env, url.origin).catch(() => [])) football.push(`/boxing/fighter/${s}`);
       for (const league of ["nfl", "cfb"]) {

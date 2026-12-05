@@ -187,3 +187,16 @@ details.cal[open] > summary::before { content: "– "; }
 .start-times li.ringwalk { border-color: var(--accent); }
 .fight .notes { font-size: 12px; }
 .titleline { font-size: 13px; color: var(--muted); margin: 2px 0 4px; }
+/* Past UFC events (/ufc/past and archived event pages) */
+.past-link { display: block; margin: 12px 0; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-weight: 600; text-decoration: none; }
+.past-page h1 { font-size: 24px; margin: 6px 0 4px; }
+.past-page .intro { color: var(--muted); margin: 0 0 6px; }
+.past-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.past-card { display: flex; flex-direction: column; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; color: var(--text); text-decoration: none; }
+.past-card:hover, .past-card:focus-visible { border-color: var(--accent); }
+.past-card .headline { font-size: 14px; }
+.kind { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+.kind.num { color: var(--gold); border-color: #5a4a1a; }
+.past-event .bout .how { font-size: 14px; margin-top: 2px; }
+.past-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 2px; font-size: 14px; }
+.fight .meta a { color: inherit; text-decoration: underline; text-decoration-color: rgba(154,163,178,.45); text-underline-offset: 3px; }
