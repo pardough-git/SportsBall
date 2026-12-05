@@ -31,23 +31,40 @@ export function text(html) {
     .trim();
 }
 
-// Rows of cell texts for each <table class="wikitable"> in the HTML that
-// comes after the given heading id.
-export function tablesAfter(html, headingId) {
-  const at = html.search(new RegExp(`id="${headingId}"`, "i"));
-  if (at < 0) return [];
-  const rest = html.slice(at);
-  // Stop at the next h2.
-  const next = rest.slice(1).search(/<h2[\s>]/i);
-  const part = next < 0 ? rest : rest.slice(0, next + 1);
-  const tables = [];
-  const re = /<table[^>]*class="[^"]*wikitable[^"]*"[^>]*>([\s\S]*?)<\/table>/gi;
-  let m;
-  while ((m = re.exec(part))) {
-    const rows = m[1].split(/<tr[\s>]/i).slice(1).map((r) => [...r.matchAll(/<t[hd](?![a-z])[^>]*>([\s\S]*?)(?=<t[hd](?![a-z])|<\/tr>|$)/gi)].map((c) => text(c[1])));
-    tables.push(rows.filter((r) => r.length));
+const tableRows = (inner) =>
+  inner.split(/<tr[\s>]/i).slice(1)
+    .map((r) => [...r.matchAll(/<t[hd](?![a-z])[^>]*>([\s\S]*?)(?=<t[hd](?![a-z])|<\/tr>|$)/gi)].map((c) => text(c[1])))
+    .filter((r) => r.length);
+
+// Every <table class="wikitable"> as { heading, rows }, where heading is the
+// id of the nearest heading above it ("Professional_boxing_record").
+export function wikiTables(html) {
+  const out = [];
+  const re = /<h[2-4][^>]*\sid="([^"]+)"|<table[^>]*class="[^"]*wikitable[^"]*"[^>]*>([\s\S]*?)<\/table>/gi;
+  let heading = "", m;
+  while ((m = re.exec(html))) {
+    if (m[1]) heading = m[1];
+    else out.push({ heading, rows: tableRows(m[2]) });
   }
-  return tables;
+  return out;
+}
+
+const isFightTable = (rows) => {
+  const h = (rows[0] ?? []).map((x) => x.toLowerCase());
+  return h.some((x) => /opponent/.test(x)) && h.some((x) => /^res/.test(x)) && h.some((x) => /^(type|method)/.test(x));
+};
+const OTHER = /exhibition|amateur|kickbox|mixed_martial|mma|bare_knuckle|muay/i;
+
+// The pro record table: under a "Professional boxing record" heading, else a
+// "Boxing record" one, else the only fight table not under an amateur,
+// exhibition or other-sport heading.
+export function recordTable(html) {
+  const fights = wikiTables(html).filter((t) => isFightTable(t.rows));
+  const pick =
+    fights.find((t) => /professional_boxing_record/i.test(t.heading)) ??
+    fights.find((t) => /boxing_record/i.test(t.heading) && !OTHER.test(t.heading)) ??
+    (fights.filter((t) => !OTHER.test(t.heading)).length === 1 ? fights.find((t) => !OTHER.test(t.heading)) : null);
+  return pick?.rows ?? null;
 }
 
 const RESULT = { win: "W", loss: "L", draw: "D", nc: "NC", "no contest": "NC", "no decision": "NC" };
@@ -59,8 +76,7 @@ export function isoDate(s) {
 
 // The record table, newest fight first. Returns null when the HTML has none.
 export function parseRecord(html) {
-  const tables = tablesAfter(html, "Professional_boxing_record");
-  const table = tables.find((t) => t[0]?.some((h) => /opponent/i.test(h)) && t[0]?.some((h) => /^res/i.test(h)));
+  const table = recordTable(html);
   if (!table) return null;
   const head = table[0].map((h) => h.toLowerCase());
   const col = (re) => head.findIndex((h) => re.test(h));

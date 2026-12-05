@@ -98,6 +98,12 @@ test("Wikipedia record table parsing", () => {
   assert.equal(fights[1].date, "2024-02-03");
   assert.deepEqual(tally(fights), { w: 2, l: 1, d: 0, nc: 0, ko: 2 });
   assert.equal(parseRecord("<h2 id=\"Career\">x</h2>"), null);
+  // No heading at all (infobox-only layout): the single fight table is used.
+  assert.equal(parseRecord(WIKI.replace(/<div class="mw-heading[^]*?<\/div>/g, "")).length, 3);
+  // Exhibition tables are skipped in favour of the pro record.
+  const exh = WIKI.replace('<h2 id="Professional_boxing_record">', '<h2 id="Exhibition_boxing_record">');
+  assert.equal(parseRecord(exh), null);
+  assert.equal(parseRecord(exh + WIKI.replace(/<td>3<\/td><td>Win/, "<td>3</td><td>Loss")).at(0).res, "L");
   assert.equal(isoDate("not a date"), "");
 });
 
