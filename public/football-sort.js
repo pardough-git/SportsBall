@@ -52,3 +52,18 @@ export function pickFavorites(games, isFav) {
   mine.sort((a, b) => (rank[a.state] ?? 1) - (rank[b.state] ?? 1) || (a.state === "final" ? t(b) - t(a) : t(a) - t(b)));
   return { mine, rest };
 }
+
+// The whole page's order, in one place: live games first (favorite teams'
+// live games leading), then favorites' upcoming games, then the rest of the
+// upcoming games, next week once this week is done, and finished games last.
+export function pageSections(games, nextGames, isFav, { top25 = false } = {}) {
+  const picked = pickFavorites(games, isFav);
+  const groups = groupGames(picked.rest, { top25 });
+  const live = [...picked.mine.filter((g) => g.state === "live"), ...groups.live];
+  const weekLeft = live.length || groups.upcoming.length || picked.mine.some((g) => g.state !== "final");
+  const nextPicked = weekLeft ? { mine: [], rest: [] } : pickFavorites(nextGames ?? [], isFav);
+  const next = groupGames(nextPicked.rest, { top25 }).upcoming;
+  const mine = [...picked.mine.filter((g) => g.state !== "final" && g.state !== "live"), ...nextPicked.mine.filter((g) => g.state !== "final")];
+  const final = [...groups.final, ...picked.mine.filter((g) => g.state === "final")].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  return { live, mine, upcoming: groups.upcoming, next, final, showingNext: next.length > 0 || nextPicked.mine.length > 0 };
+}

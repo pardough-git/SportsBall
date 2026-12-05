@@ -214,3 +214,16 @@ test("labels football holidays", () => {
   assert.equal(holidayName(new Date(2027, 0, 18)), "MLK Day");
   assert.equal(holidayName(new Date(2026, 11, 6)), "");
 });
+
+test("live games always lead the page; finished games never sit above them", async () => {
+  const { pageSections } = await import("../public/football-sort.js");
+  const g = (id, state, h, home = "x", away = "y") => ({ id, state, startsAt: new Date(T0 + h * 3600e3).toISOString(), home: { slug: home }, away: { slug: away } });
+  const games = [g("f1", "final", -6, "ohio-state"), g("l1", "live", -1), g("u1", "upcoming", 3, "ohio-state"), g("l2", "live", -2, "a", "ohio-state"), g("u2", "upcoming", 2), g("f2", "final", -5)];
+  const isFav = (s) => s === "ohio-state";
+  const s = pageSections(games, [], isFav);
+  assert.deepEqual(s.live.map((x) => x.id), ["l2", "l1"]); // favorite's live game first
+  assert.deepEqual(s.mine.map((x) => x.id), ["u1"]); // favorites' upcoming only
+  assert.deepEqual(s.upcoming.map((x) => x.id), ["u2"]);
+  assert.deepEqual(s.final.map((x) => x.id).sort(), ["f1", "f2"]); // favorite's final folded with the rest
+  assert.equal(s.next.length, 0);
+});

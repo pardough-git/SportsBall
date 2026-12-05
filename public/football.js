@@ -1,4 +1,4 @@
-import { groupGames, byDay, holidayName, pickFavorites } from "/football-sort.js";
+import { groupGames, byDay, holidayName, pageSections, pickFavorites } from "/football-sort.js";
 import { LEAGUE_PATH } from "/team-slug.js";
 import { getFavs } from "/favorites.js";
 import { watchHtml } from "/watch-links.js";
@@ -112,52 +112,42 @@ function render(data) {
   favs = getFavs();
   const isFav = (slug) => Boolean(slug) && favs.has(`${league}:${slug}`);
   const top25 = Boolean(top25Box?.checked);
-  // Favorite teams' games are pinned in "Your teams" (even when not ranked).
-  const picked = pickFavorites(data.games, isFav);
-  const groups = groupGames(picked.rest, { top25 });
+  const sec = pageSections(data.games, data.next?.games, isFav, { top25 });
 
   const live = document.getElementById("live");
-  live.querySelector(".list").replaceChildren(...groups.live.map((g) => gameCard(g)));
-  live.hidden = groups.live.length === 0;
+  live.querySelector(".list").replaceChildren(...sec.live.map((g) => gameCard(g)));
+  live.hidden = sec.live.length === 0;
 
-  const up = document.getElementById("upcoming");
-  fillByDay(up.querySelector(".list"), groups.upcoming);
-  up.hidden = groups.upcoming.length === 0;
-
-  // Next week appears below once this week's games are all done
-  // (for the NFL, after the Monday night game).
-  const next = document.getElementById("next");
-  const thisWeekLeft = groups.live.length || groups.upcoming.length || picked.mine.some((g) => g.state !== "final");
-  const nextPicked = thisWeekLeft ? { mine: [], rest: [] } : pickFavorites(data.next?.games ?? [], isFav);
-  const nextGames = groupGames(nextPicked.rest, { top25 }).upcoming;
-  if (next) {
-    next.querySelector("h2").textContent = "Next up";
-    fillByDay(next.querySelector(".list"), nextGames);
-    next.hidden = nextGames.length === 0;
-  }
-
-  const past = document.getElementById("final");
-  fillByDay(past.querySelector(".list"), [...groups.final].reverse());
-  past.querySelector("summary").textContent = `${nextGames.length ? `${weekName(data.week, data.seasonType)} final` : "Final"} scores (${groups.final.length})`;
-  past.hidden = groups.final.length === 0;
-
-  // "Your teams": this week's games for favorite teams, then next week's.
-  const mineGames = [...picked.mine.filter((g) => g.state !== "final"), ...nextPicked.mine, ...picked.mine.filter((g) => g.state === "final")];
   const mine = document.getElementById("mine");
   if (mine) {
-    mine.querySelector(".list").replaceChildren(...mineGames.map((g) => gameCard(g, true)));
-    mine.hidden = mineGames.length === 0;
+    mine.querySelector(".list").replaceChildren(...sec.mine.map((g) => gameCard(g, true)));
+    mine.hidden = sec.mine.length === 0;
   }
   const tip = document.getElementById("favtip");
   if (tip) tip.hidden = [...favs].some((f) => f.startsWith(`${league}:`));
 
+  const up = document.getElementById("upcoming");
+  fillByDay(up.querySelector(".list"), sec.upcoming);
+  up.hidden = sec.upcoming.length === 0;
+
+  const next = document.getElementById("next");
+  if (next) {
+    fillByDay(next.querySelector(".list"), sec.next);
+    next.hidden = sec.next.length === 0;
+  }
+
+  const past = document.getElementById("final");
+  fillByDay(past.querySelector(".list"), sec.final);
+  past.querySelector("summary").textContent = `${sec.next.length ? `${weekName(data.week, data.seasonType)} final` : "Final"} scores (${sec.final.length})`;
+  past.hidden = sec.final.length === 0;
+
   const status = document.getElementById("status");
-  const none = !mineGames.length && !groups.live.length && !groups.upcoming.length && !groups.final.length && !nextGames.length;
+  const none = !sec.live.length && !sec.mine.length && !sec.upcoming.length && !sec.final.length && !sec.next.length;
   status.hidden = !none;
   if (none) status.textContent = data.error ? "Couldn't reach the score feed. Trying again shortly."
     : data.source === "none" ? "Schedule is loading for the first time. Check back in a minute." : "No games this week.";
 
-  const showingNext = nextGames.length > 0 || nextPicked.mine.length > 0;
+  const showingNext = sec.showingNext;
   document.getElementById("week").textContent = showingNext ? weekName(data.next.week, data.next.seasonType) : weekName(data.week, data.seasonType);
   document.getElementById("tz").textContent = `Times shown in your time zone (${tzName}).`;
   document.getElementById("updated").textContent = data.updatedAt
