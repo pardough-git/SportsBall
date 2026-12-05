@@ -112,7 +112,7 @@ test("an ESPN outage records the error once and keeps old scores", async () => {
   assert.ok(kv.writes <= 4, `writes: ${kv.writes}`);
 });
 
-test("visitors read KV and never call ESPN", async () => {
+test("visitors never call ESPN once data is cached; an empty cache fills once", async () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; return new Response("no", { status: 500 }); };
   const env = { SCHEDULE: fakeKV(), ASSETS: { fetch: () => new Response("asset") } };
@@ -121,8 +121,19 @@ test("visitors read KV and never call ESPN", async () => {
     assert.equal(res.status, 200);
     await worker.fetch(new Request("https://fullslate.live/api/cfb"), env, { waitUntil() {} });
   }
-  assert.equal(calls, 0);
-  assert.deepEqual((await readLeague(env, "nfl")).games, []);
+  assert.equal(calls, 2); // one first-fill try per league, then throttled
+  const nfl = await readLeague(env, "nfl");
+  assert.deepEqual(nfl.games, []);
+  assert.match(nfl.error, /500/);
+
+  calls = 0;
+  globalThis.fetch = async () => { calls++; return Response.json({ week: { number: 14 }, events: [espnEvent("1", new Date(T0).toISOString(), "pre")] }); };
+  const env2 = { SCHEDULE: fakeKV() };
+  const first = await readLeague(env2, "nfl", T0 - 3600e3);
+  assert.equal(first.games.length, 1);
+  assert.equal(first.source, "espn");
+  for (let i = 0; i < 20; i++) await readLeague(env2, "nfl", T0 - 3600e3);
+  assert.equal(calls, 1);
 });
 
 test("the UFC cron still runs UFC, and the minute cron runs football", async () => {

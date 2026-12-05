@@ -160,15 +160,33 @@ export async function runFootball(env, now = Date.now()) {
   return null;
 }
 
-export async function readLeague(env, league) {
-  const cached = await env.SCHEDULE?.get(kvKey(league), "json");
+const FILL_EVERY_SEC = 180;
+
+// If the cron hasn't filled a league yet (first deploy, or a long outage
+// before any data), the first visitor request fetches once. A short-lived
+// KV marker limits this to one ESPN call per league every 3 minutes, no
+// matter how many visitors arrive, and it stops once data is cached.
+async function firstFill(env, league, now = Date.now()) {
+  const marker = `${league}:fill`;
+  if (await env.SCHEDULE.get(marker)) return null;
+  await env.SCHEDULE.put(marker, "1", { expirationTtl: FILL_EVERY_SEC });
+  return refreshLeague(env, league, now, true);
+}
+
+export async function readLeague(env, league, now = Date.now()) {
+  let cached = await env.SCHEDULE?.get(kvKey(league), "json");
+  if (env.SCHEDULE && !cached?.games) {
+    const fresh = await firstFill(env, league, now);
+    cached = fresh ?? (await env.SCHEDULE.get(kvKey(league), "json")) ?? cached;
+  }
   return {
     league,
-    source: cached?.source ?? "none",
+    source: cached?.games ? cached?.source ?? "espn" : "none",
     updatedAt: cached?.updatedAt ?? null,
     week: cached?.week ?? null,
     seasonType: cached?.seasonType ?? null,
     games: cached?.games ?? [],
-    live: isHot(cached?.games ?? []),
+    live: isHot(cached?.games ?? [], now),
+    error: cached?.games ? null : cached?.lastError ?? null,
   };
 }

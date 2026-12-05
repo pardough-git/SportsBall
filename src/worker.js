@@ -148,8 +148,8 @@ async function footballApi(request, env, ctx, league) {
   const hit = cache && (await cache.match(cacheKey));
   if (hit) return hit;
   const data = await readLeague(env, league);
-  const res = Response.json(data, { headers: { "Cache-Control": `public, max-age=${data.live ? 30 : 120}` } });
-  if (cache && ctx) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+  const res = Response.json(data, { headers: { "Cache-Control": `public, max-age=${data.live ? 30 : data.games.length ? 120 : 10}` } });
+  if (cache && ctx && data.games.length) ctx.waitUntil(cache.put(cacheKey, res.clone()));
   return res;
 }
 
