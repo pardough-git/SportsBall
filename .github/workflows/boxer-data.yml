@@ -1,0 +1,50 @@
+# Rebuilds the boxer record pages' data (public/data/boxers/) every day from
+# Wikipedia for each boxer on the hand-checked schedule (src/boxing-data.js),
+# and commits it to main when something changed. The push triggers the usual
+# Cloudflare deploy. On pull requests that touch the builder or the schedule,
+# it only builds and uploads the result as an artifact to check before merging.
+name: Boxer data
+on:
+  schedule:
+    - cron: "10 11 * * *" # daily
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/boxing-data.js
+  pull_request:
+    paths:
+      - scripts/build-boxers.mjs
+      - src/boxing-data.js
+      - .github/workflows/boxer-data.yml
+permissions:
+  contents: write
+concurrency:
+  group: boxer-data-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-boxers.mjs
+      - run: node --test test/boxing.test.js
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: boxer-data
+          path: public/data/boxers/
+      - name: Commit if changed
+        if: github.event_name != 'pull_request'
+        run: |
+          git add -A public/data/boxers
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "fullslate-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update boxer records"
+          git pull --rebase origin main
+          git push origin HEAD:main

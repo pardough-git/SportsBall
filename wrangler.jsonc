@@ -8,7 +8,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/ufc/*", "/nfl/*", "/college-football/*", "/cal/*", "/sitemap.xml"]
+    "run_worker_first": ["/api/*", "/ufc/*", "/nfl/*", "/college-football/*", "/boxing/*", "/cal/*", "/sitemap.xml"]
   },
   // "15 */8 * * *": UFC refresh every 8 hours (about 93 upstream calls a
   // month, under the free plan's 100). src/worker.js also enforces a cap.

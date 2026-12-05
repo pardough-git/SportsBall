@@ -7,6 +7,7 @@ import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from ".
 import { fighterResponse, fighterSlugs } from "./fighters.js";
 import { calendarResponse } from "./calendar-feed.js";
 import { affiliateLinks } from "./watch.js";
+import { readBoxing, boxingApi, boxingEventResponse, boxerResponse, boxerSlugs, eventHref } from "./boxing.js";
 
 const UFC_CRON = "15 */8 * * *";
 const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb" };
@@ -197,6 +198,7 @@ export default {
       const data = await readUfc(env);
       return Response.json({ ...data, watch: affiliateLinks(env) }, { headers: { "Cache-Control": "public, max-age=60" } });
     }
+    if (url.pathname === "/api/boxing") return boxingApi(env);
     if (FOOTBALL_API[url.pathname]) return footballApi(request, env, ctx, FOOTBALL_API[url.pathname]);
     if (url.pathname === "/api/status") {
       const cached = await env.SCHEDULE?.get(KV_KEY, "json");
@@ -221,6 +223,10 @@ export default {
     if (cal) return cal;
     const season = await seasonResponse(request, env, ctx);
     if (season) return season;
+    const bm = url.pathname.match(/^\/boxing\/fighter\/([^/]+)\/?$/);
+    if (bm) return boxerResponse(request, env, bm[1]);
+    const be = url.pathname.match(/^\/boxing\/([^/]+)\/?$/);
+    if (be) return boxingEventResponse(env, decodeURIComponent(be[1]));
     const fm = url.pathname.match(/^\/ufc\/fighter\/([^/]+)\/?$/);
     if (fm) return fighterResponse(request, env, fm[1], () => readUfc(env));
     const m = url.pathname.match(/^\/ufc\/([^/]+)\/?$/);
@@ -243,6 +249,8 @@ export default {
       const events = data.source === "sample" ? [] : data.events;
       const fighters = await fighterSlugs(env, url.origin).catch(() => []);
       const football = [];
+      for (const e of (await readBoxing(env)).events) football.push(eventHref(e.id));
+      for (const s of await boxerSlugs(env, url.origin).catch(() => [])) football.push(`/boxing/fighter/${s}`);
       for (const league of ["nfl", "cfb"]) {
         const d = await mergedSeason(env, url.origin, league).catch(() => null);
         for (const w of d?.weeks ?? []) football.push(weekPath(league, w.seasonType, w.week));
