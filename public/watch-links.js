@@ -25,7 +25,6 @@ export const DISCLOSURE_HTML =
 
 // First match wins for each network name.
 const RULES = [
-  [/dazn/i, "dazn"],
   [/fubo/i, "fubo"],
   [/^(cbs|cbssn|cbs sports)|paramount/i, "paramount"],
   [/nbc|peacock|usa net/i, "peacock"],
@@ -37,6 +36,7 @@ const RULES = [
   [/nfl ?net|nfl\+/i, "nflplus"],
   [/tnt|trutv|tbs|hbo/i, "hbomax"],
   [/^cw$/i, "cw"],
+  [/dazn/i, "dazn"],
 ];
 
 // "CBS, Paramount+" -> ["paramount"]; "ESPN, ABC" -> ["espn"].

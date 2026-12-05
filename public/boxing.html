@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Boxing Schedule: World Title Fights, Start Times &amp; Where to Watch | FullSlate</title>
+  <meta name="description" content="Every upcoming WBC, WBA, IBF and WBO world title fight with start times, expected main event ring walks in your time zone, and where to watch. Live fights first.">
+  <link rel="canonical" href="https://fullslate.live/boxing">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-sport="boxing">
+  <header class="top">
+    <a class="brand" href="/" aria-label="FullSlate home"><img class="brand-mark" src="/favicon.svg" width="32" height="32" alt=""><span class="brand-text"><span class="brand-name">FullSlate</span><span class="brand-tag">Every game. Live first.</span></span></a>
+    <nav class="sports" aria-label="Sports">
+      <a href="/">UFC</a>
+      <a href="/nfl">NFL</a>
+      <a href="/college-football">College FB</a>
+      <a class="active" href="/boxing" aria-current="page">Boxing</a>
+    </nav>
+  </header>
+
+  <main id="app">
+    <div class="pagehead">
+      <h1>Boxing world title fights</h1>
+    </div>
+    <p class="crumbs">WBC · WBA · IBF · WBO, with ring walk times and where to watch.</p>
+    <p class="status" id="status">Loading schedule…</p>
+    <section id="live" hidden>
+      <h2><span class="dot"></span>Live now</h2>
+      <div class="list"></div>
+    </section>
+    <section id="mine" class="mine" hidden>
+      <h2>★ Your fighters</h2>
+      <div class="list"></div>
+    </section>
+    <section id="upcoming" hidden>
+      <h2>Upcoming</h2>
+      <div class="list"></div>
+    </section>
+    <details id="past" class="past" hidden>
+      <summary>Recent cards</summary>
+      <div class="list"></div>
+    </details>
+    <p class="tip" id="favtip" hidden>Tip: tap a boxer's name, then ☆ Favorite, to pin their next fight to the top.</p>
+    <p class="disclose">We may earn a commission if you sign up through streaming links. <a href="/privacy#affiliate-links">How this works</a></p>
+  </main>
+
+  <footer class="foot">
+    <p id="tz"></p>
+    <p id="updated"></p>
+    <p><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a></p>
+    <p class="small">Ring walk times are estimates. FullSlate is independent and not affiliated with any promoter or sanctioning body. Some links may earn us a commission.</p>
+  </footer>
+  <script type="module" src="/boxing.js"></script>
+</body>
+</html>
