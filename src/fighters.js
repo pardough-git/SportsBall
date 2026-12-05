@@ -1,7 +1,7 @@
 // Fighter pages: /ufc/fighter/<slug> lists a fighter's UFC fights only.
 // Data is static JSON in public/data/fighters/, rebuilt daily from UFCStats by
 // scripts/build-fighters.mjs. Never calls the UFCalendar API.
-import { layout, esc, SITE } from "./pages.js";
+import { layout, esc, SITE, favButton } from "./pages.js";
 import { fighterSlug } from "../public/fighter-slug.js";
 import { FIGHTER_ALIASES } from "./fighter-aliases.js";
 
@@ -73,6 +73,7 @@ export function fighterPage(f, next = null) {
 <article class="fighter-page">
   <p class="crumbs"><a href="/">UFC schedule</a></p>
   <h1>${esc(f.name)}</h1>
+  ${favButton(`ufc:${f.slug}`)}
   ${f.nickname ? `<p class="nick">"${esc(f.nickname)}"</p>` : ""}
   <p class="record"><span>UFC record</span> <strong>${esc(rec)}</strong> <span class="small">(W-L${r.d ? "-D" : ""})</span></p>
   ${facts ? `<p class="facts">${esc(facts)}</p>` : ""}
@@ -102,12 +103,12 @@ function choicePage(base, list) {
   });
 }
 
-function noHistoryPage(name, next) {
+function noHistoryPage(name, next, slug = "") {
   return layout({
     title: `${name}: UFC Fight History | FullSlate`,
     description: `${name} has no UFC fights on record yet.`,
     canonical: SITE,
-    body: `<article class="fighter-page"><p class="crumbs"><a href="/">UFC schedule</a></p><h1>${esc(name)}</h1><p class="status">No UFC fights on record yet${next ? ". This looks like a UFC debut" : ""}. New results usually show up a few days after an event.</p>${nextBox(next)}</article>`,
+    body: `<article class="fighter-page"><p class="crumbs"><a href="/">UFC schedule</a></p><h1>${esc(name)}</h1>${slug ? favButton(`ufc:${slug}`) : ""}<p class="status">No UFC fights on record yet${next ? ". This looks like a UFC debut" : ""}. New results usually show up a few days after an event.</p>${nextBox(next)}</article>`,
   });
 }
 
@@ -129,5 +130,5 @@ export async function fighterResponse(request, env, raw, readSchedule) {
   if (f?.fights) return html(fighterPage(f, next));
   const dupes = (await asset(env, origin, "_dupes.json"))?.[slug];
   if (dupes?.length) return html(choicePage(slug, dupes));
-  return html(noHistoryPage(next?.name ?? titleCase(slug), next), 404, { "X-Robots-Tag": "noindex", "Cache-Control": "public, max-age=600" });
+  return html(noHistoryPage(next?.name ?? titleCase(slug), next, slug), 404, { "X-Robots-Tag": "noindex", "Cache-Control": "public, max-age=600" });
 }

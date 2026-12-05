@@ -3,7 +3,10 @@
 // Data is static JSON in public/data/football/, rebuilt daily from ESPN by
 // scripts/build-football.mjs, with the live week's scores laid on top from
 // the Worker's KV cache. Visitors never call ESPN.
-import { layout, esc, SITE } from "./pages.js";
+import { layout, esc, SITE, favButton } from "./pages.js";
+import { affiliateLinks } from "./watch.js";
+import { watchHtml } from "../public/watch-links.js";
+import { calPath, subscribeMenuHtml } from "../public/calendar.js";
 import { kvKey, nextKey } from "./football.js";
 import { teamSlug, LEAGUE_PATH } from "../public/team-slug.js";
 
@@ -67,12 +70,13 @@ function teamLink(league, team, cls = "tlink") {
   return `<a class="${cls}" href="${teamHref(league, team.slug || teamSlug(team.full))}">${rank}${esc(team.name)}</a>`;
 }
 
-function gameRow(league, g) {
+function gameRow(league, g, aff = {}) {
   const fin = g.state === "final";
   const side = (team) => `<div class="team${fin ? (team.winner ? " won" : " lost") : ""}"><span class="tname">${teamLink(league, team)}</span>${g.state !== "upcoming" ? `<span class="score">${esc(team.score)}</span>` : ""}</div>`;
   const status = g.state === "upcoming" ? t(g.startsAt, g.timeTbd) : g.state === "live" ? esc(g.detail || "Live") : esc(g.detail || "Final");
-  const meta = [g.note, g.tv].filter(Boolean).join(" · ");
-  return `<article class="game ${esc(g.state)}"><div class="teams">${side(g.away)}${side(g.home)}</div><div class="gstatus">${status}</div>${meta ? `<div class="gmeta">${esc(meta)}</div>` : ""}</article>`;
+  const showWatch = g.state !== "final" && g.state !== "cancelled";
+  const meta = [g.note ? esc(g.note) : "", showWatch ? watchHtml(g.tv, aff) : ""].filter(Boolean).join(" · ");
+  return `<article class="game ${esc(g.state)}"><div class="teams">${side(g.away)}${side(g.home)}</div><div class="gstatus">${status}</div>${meta ? `<div class="gmeta">${meta}</div>` : ""}</article>`;
 }
 
 function weekNav(league, data, cur) {
@@ -92,7 +96,7 @@ export function currentWeek(data) {
   return data.weeks.find((w) => w.games.some((g) => g.state !== "final" && g.state !== "cancelled")) ?? data.weeks.at(-1);
 }
 
-export function weekPage(league, data, w) {
+export function weekPage(league, data, w, aff = {}) {
   const label = weekLabel(league, w.seasonType, w.week);
   const days = [];
   for (const g of [...w.games].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))) {
@@ -108,7 +112,7 @@ export function weekPage(league, data, w) {
   <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} season</a></p>
   <h1>${esc(NAME[league])} ${SEASON}: ${esc(label)}</h1>
   ${weekNav(league, data, w)}
-  ${days.map((d) => `<h3 class="day">${esc(d.label)}</h3>${d.games.map((g) => gameRow(league, g)).join("")}`).join("")}
+  ${days.map((d) => `<h3 class="day">${esc(d.label)}</h3>${d.games.map((g) => gameRow(league, g, aff)).join("")}`).join("")}
   <p class="small note">Dates are Eastern; times switch to your time zone. Tap a team for its full ${SEASON} schedule and results. Source: ESPN.</p>
 </article>`;
   return layout({ title, description, canonical: `${SITE}${weekPath(league, w.seasonType, w.week)}`, body, active: league });
@@ -139,7 +143,7 @@ export function teamRecord(games) {
 }
 const recText = (r) => `${r.w}-${r.l}${r.t ? `-${r.t}` : ""}`;
 
-export function teamPage(league, slug, games) {
+export function teamPage(league, slug, games, aff = {}) {
   const me = games.at(-1)?.me ?? games[0].me;
   const full = me.full;
   const rec = teamRecord(games);
@@ -149,8 +153,9 @@ export function teamPage(league, slug, games) {
     const res = g.state === "final" ? (g.me.winner ? "W" : g.opp.winner ? "L" : "T") : "";
     const where = g.home ? (g.neutral ? "vs" : "vs") : "@";
     const score = g.state === "final" ? `${esc(g.me.score)}-${esc(g.opp.score)}` : g.state === "live" ? `${esc(g.me.score)}-${esc(g.opp.score)} · ${esc(g.detail)}` : t(g.startsAt, g.timeTbd);
-    const meta = [weekLabel(league, g.seasonType, g.week), etDay.format(new Date(g.startsAt)), g.note, g.state === "upcoming" ? g.tv : ""].filter(Boolean).join(" · ");
-    return `<li class="fight res-${res ? res.toLowerCase() : "nc"}"><span class="res">${res || (g.state === "live" ? "LIVE" : "–")}</span><div class="fight-body"><div class="opp">${where} ${teamLink(league, g.opp)}</div><div class="how">${score}</div><div class="meta">${esc(meta)}</div></div></li>`;
+    const meta = [weekLabel(league, g.seasonType, g.week), etDay.format(new Date(g.startsAt)), g.note].filter(Boolean).map(esc);
+    if (g.state === "upcoming" || g.state === "live") meta.push(watchHtml(g.tv, aff));
+    return `<li class="fight res-${res ? res.toLowerCase() : "nc"}"><span class="res">${res || (g.state === "live" ? "LIVE" : "–")}</span><div class="fight-body"><div class="opp">${where} ${teamLink(league, g.opp)}</div><div class="how">${score}</div><div class="meta">${meta.filter(Boolean).join(" · ")}</div></div></li>`;
   };
   const next = rest[0];
   const title = `${full} ${SEASON} Schedule, Scores & Record (${recText(rec)}) | FullSlate`;
@@ -159,6 +164,7 @@ export function teamPage(league, slug, games) {
 <article class="fighter-page team-page">
   <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} season</a></p>
   <h1>${esc(full)}</h1>
+  <div class="actions">${favButton(`${league}:${slug}`)}${rest.length ? subscribeMenuHtml(calPath.team(league, slug)) : ""}</div>
   <p class="record"><span>${SEASON} record</span> <strong>${esc(recText(rec))}</strong>${me.rank ? ` <span class="small">· No. ${me.rank} in the AP Top 25</span>` : ""}</p>
   ${rest.length ? `<section class="event card-full"><h2 class="pad">Remaining schedule</h2><ul class="fights">${rest.map(row).join("")}</ul></section>` : ""}
   ${played.length ? `<section class="event card-full"><h2 class="pad">${SEASON} results</h2><ul class="fights">${[...played].reverse().map(row).join("")}</ul></section>` : ""}
@@ -212,7 +218,7 @@ export async function seasonResponse(request, env, ctx) {
     const slug = teamSlug(raw);
     if (slug !== raw) return Response.redirect(`${url.origin}${teamHref(league, slug)}`, 301);
     const games = data ? teamGames(data, slug) : [];
-    return games.length ? html(teamPage(league, slug, games)) : html(missingPage(league, "Team not found"), 404);
+    return games.length ? html(teamPage(league, slug, games, affiliateLinks(env))) : html(missingPage(league, "Team not found"), 404);
   }
   const [year, wk] = rest.split("/");
   if (Number(year) !== SEASON || !data) return html(missingPage(league, `${year} season not available`), 404);
@@ -222,5 +228,5 @@ export async function seasonResponse(request, env, ctx) {
     const st = kind === "postseason" ? 3 : kind === "preseason" ? 1 : 2;
     w = data.weeks.find((x) => x.seasonType === st && x.week === Number(n));
   }
-  return w ? html(weekPage(league, data, w)) : html(missingPage(league, "Week not found"), 404);
+  return w ? html(weekPage(league, data, w, affiliateLinks(env))) : html(missingPage(league, "Week not found"), 404);
 }

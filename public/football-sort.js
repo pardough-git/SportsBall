@@ -40,3 +40,15 @@ export function holidayName(d) {
   if (m === 9 && wd === 1 && day <= 7) return "Labor Day";
   return "";
 }
+
+// Pulls games involving a favorite team out of the list, so they can be
+// pinned in "Your teams" at the top. isFav(slug) -> boolean.
+// "mine" is ordered live, then upcoming (soonest first), then finals (latest first).
+export function pickFavorites(games, isFav) {
+  const mine = [], rest = [];
+  for (const g of games ?? []) (isFav(g.home?.slug) || isFav(g.away?.slug) ? mine : rest).push(g);
+  const rank = { live: 0, upcoming: 1, cancelled: 1, final: 2 };
+  const t = (g) => Date.parse(g.startsAt);
+  mine.sort((a, b) => (rank[a.state] ?? 1) - (rank[b.state] ?? 1) || (a.state === "final" ? t(b) - t(a) : t(a) - t(b)));
+  return { mine, rest };
+}
