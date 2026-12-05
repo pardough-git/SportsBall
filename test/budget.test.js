@@ -73,3 +73,14 @@ test("full refresh mode fetches every upcoming card", async () => {
   assert.equal(calls, 5);
   assert.ok((await readUfc(env)).events.every((e) => e.bouts.length === 1));
 });
+
+test("hand-entered cards fill events the API left empty", async () => {
+  const kv = fakeKV();
+  await kv.put("ufc:events", JSON.stringify({ source: "ufcalendar", events: [
+    { id: "ufc-335-2026-12-13", title: "UFC 335", startsAt: "2026-12-13T01:00:00Z", bouts: [] },
+    { id: "other-id", title: "UFC Fight Night", startsAt: "2027-01-17T00:00:00Z", bouts: [] },
+  ] }));
+  const data = await readUfc({ SCHEDULE: kv });
+  assert.equal(data.events[0].bouts[0].a, "Charles Oliveira");
+  assert.equal(data.events[1].bouts[0].a, "Yair Rodriguez");
+});

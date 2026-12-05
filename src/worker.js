@@ -47,10 +47,18 @@ async function budgeted(env, label, fn) {
   }
 }
 
+// Match by slug, or by the UTC date at the end of the slug if ids differ.
+function overrideFor(e) {
+  if (CARD_OVERRIDES[e.id]) return CARD_OVERRIDES[e.id];
+  const day = String(e.startsAt ?? "").slice(0, 10);
+  const key = day && Object.keys(CARD_OVERRIDES).find((k) => k.endsWith(day));
+  return key ? CARD_OVERRIDES[key] : undefined;
+}
+
 function withCards(events, cards) {
   return events.map((e) => {
     if (e.bouts?.length) return e;
-    const bouts = cards[e.id]?.length ? cards[e.id] : CARD_OVERRIDES[e.id];
+    const bouts = cards[e.id]?.length ? cards[e.id] : overrideFor(e);
     return bouts?.length ? { ...e, bouts } : e;
   });
 }
