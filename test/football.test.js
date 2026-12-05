@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeScoreboard, isDue, runFootball, readLeague, kvKey, LIVE_EVERY_MIN, IDLE_EVERY_MIN } from "../src/football.js";
-import { groupGames } from "../public/football-sort.js";
+import { groupGames, holidayName } from "../public/football-sort.js";
+import { nextWeekQuery, nextKey } from "../src/football.js";
 import worker from "../src/worker.js";
 
 const MIN = 60e3;
@@ -165,4 +166,51 @@ test("falls back to ESPN's second host when the first refuses", async () => {
   const kv2 = fakeKV();
   await runFootball({ SCHEDULE: kv2 }, T0);
   assert.match(JSON.parse(kv2.m.get(kvKey("nfl"))).lastError, /site\.api\.espn\.com 403; site\.web\.api\.espn\.com 403/);
+});
+
+test("works out next week, including the jump to the playoffs", () => {
+  assert.equal(nextWeekQuery({ week: 14, seasonType: 2, season: 2026 }), "dates=2026&seasontype=2&week=15");
+  assert.equal(nextWeekQuery({ week: 18, seasonType: 2, season: 2026 }), "dates=2026&seasontype=3&week=1");
+  assert.equal(nextWeekQuery({ week: 5, seasonType: 3, season: 2026 }), null);
+});
+
+test("NFL keeps next week's games, refreshed hourly and served with this week", async () => {
+  const kv = fakeKV();
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    const nextWk = String(url).includes("week=15");
+    return Response.json({ week: { number: nextWk ? 15 : 14 }, season: { type: 2, year: 2026 },
+      events: [espnEvent(nextWk ? "n1" : "c1", new Date(T0 + (nextWk ? 7 : 0) * 24 * 3600e3).toISOString(), nextWk ? "pre" : "post")] });
+  };
+  const env = { SCHEDULE: kv };
+  const r = await readLeague(env, "nfl", T0);
+  assert.equal(r.week, 14);
+  assert.equal(r.next.week, 15);
+  assert.deepEqual(r.next.games.map((g) => g.id), ["n1"]);
+  assert.ok(urls.some((u) => u.includes("seasontype=2&week=15")));
+  // Later visits read KV only.
+  urls.length = 0;
+  for (let i = 0; i < 10; i++) await readLeague(env, "nfl", T0);
+  assert.equal(urls.length, 0);
+  // The hourly refresh runs at minute 5 and writes nothing when unchanged.
+  const writes = kv.writes;
+  const at5 = Math.floor(T0 / 3600e3) * 3600e3 + 5 * MIN;
+  await runFootball(env, at5);
+  assert.equal(urls.length, 1);
+  assert.equal(kv.writes, writes);
+  assert.ok(kv.m.has(nextKey("nfl")));
+  // College football doesn't fetch a next week.
+  urls.length = 0;
+  const c = await readLeague(env, "cfb", T0);
+  assert.equal(c.next, null);
+  assert.ok(urls.every((u) => !u.includes("week=")));
+});
+
+test("labels football holidays", () => {
+  assert.equal(holidayName(new Date(2026, 10, 26)), "Thanksgiving");
+  assert.equal(holidayName(new Date(2026, 10, 27)), "Black Friday");
+  assert.equal(holidayName(new Date(2026, 11, 25)), "Christmas");
+  assert.equal(holidayName(new Date(2027, 0, 18)), "MLK Day");
+  assert.equal(holidayName(new Date(2026, 11, 6)), "");
 });

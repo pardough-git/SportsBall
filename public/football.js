@@ -1,8 +1,9 @@
-import { groupGames, byDay } from "/football-sort.js";
+import { groupGames, byDay, holidayName } from "/football-sort.js";
 
 const league = document.body.dataset.league; // "nfl" or "cfb"
 const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" });
-const fmtShortDay = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+const fmtMonthDay = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+const fmtWeekday = new Intl.DateTimeFormat(undefined, { weekday: "long" });
 const fmtTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -14,13 +15,26 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+// "Thursday · Nov 26 · Thanksgiving", "Today · Sunday · Dec 6"
 function dayLabel(d) {
   const today = new Date();
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-  if (dayKey(d) === dayKey(today)) return `Today · ${fmtShortDay.format(d)}`;
-  if (dayKey(d) === dayKey(tomorrow)) return `Tomorrow · ${fmtShortDay.format(d)}`;
-  return fmtDay.format(d);
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const rel = dayKey(d) === dayKey(today) ? "Today" : dayKey(d) === dayKey(tomorrow) ? "Tomorrow" : dayKey(d) === dayKey(yesterday) ? "Yesterday" : "";
+  return [rel, fmtWeekday.format(d), fmtMonthDay.format(d), holidayName(d)].filter(Boolean).join(" · ");
 }
+
+// Day headers followed by that day's games.
+function fillByDay(box, games) {
+  box.replaceChildren();
+  for (const day of byDay(games, dayKey)) {
+    box.append(el("h3", "day", dayLabel(new Date(day.games[0].startsAt))));
+    day.games.forEach((g) => box.append(gameCard(g)));
+  }
+}
+
+const NFL_POST = ["", "Wild Card", "Divisional round", "Conference championships", "Pro Bowl", "Super Bowl"];
+const weekName = (w, st) => (!w ? "" : st === 3 ? (league === "nfl" && NFL_POST[w]) || "Postseason" : st === 1 ? `Preseason week ${w}` : `Week ${w}`);
 
 function teamRow(g, side) {
   const t = g[side];
@@ -64,27 +78,32 @@ function render(data) {
   live.hidden = groups.live.length === 0;
 
   const up = document.getElementById("upcoming");
-  const box = up.querySelector(".list");
-  box.replaceChildren();
-  for (const day of byDay(groups.upcoming, dayKey)) {
-    box.append(el("h3", "day", dayLabel(new Date(day.games[0].startsAt))));
-    day.games.forEach((g) => box.append(gameCard(g)));
-  }
+  fillByDay(up.querySelector(".list"), groups.upcoming);
   up.hidden = groups.upcoming.length === 0;
 
+  // Next week appears below once this week's games are all done
+  // (for the NFL, after the Monday night game).
+  const next = document.getElementById("next");
+  const nextGames = groups.live.length || groups.upcoming.length ? [] : groupGames(data.next?.games ?? [], { top25 }).upcoming;
+  if (next) {
+    next.querySelector("h2").textContent = "Next up";
+    fillByDay(next.querySelector(".list"), nextGames);
+    next.hidden = nextGames.length === 0;
+  }
+
   const past = document.getElementById("final");
-  past.querySelector(".list").replaceChildren(...groups.final.map(gameCard));
+  fillByDay(past.querySelector(".list"), [...groups.final].reverse());
   past.querySelector("summary").textContent = `Final scores (${groups.final.length})`;
   past.hidden = groups.final.length === 0;
 
   const status = document.getElementById("status");
-  const none = !groups.live.length && !groups.upcoming.length && !groups.final.length;
+  const none = !groups.live.length && !groups.upcoming.length && !groups.final.length && !nextGames.length;
   status.hidden = !none;
   if (none) status.textContent = data.error ? "Couldn't reach the score feed. Trying again shortly."
     : data.source === "none" ? "Schedule is loading for the first time. Check back in a minute." : "No games this week.";
 
-  const week = data.week ? (data.seasonType === 3 ? "Postseason" : data.seasonType === 1 ? `Preseason week ${data.week}` : `Week ${data.week}`) : "";
-  document.getElementById("week").textContent = week;
+  const showingNext = nextGames.length > 0;
+  document.getElementById("week").textContent = showingNext ? weekName(data.next.week, data.next.seasonType) : weekName(data.week, data.seasonType);
   document.getElementById("tz").textContent = `Times shown in your time zone (${tzName}).`;
   document.getElementById("updated").textContent = data.updatedAt
     ? `Scores updated ${fmtTime.format(new Date(data.updatedAt))}${data.live ? " · refreshing every few minutes" : ""}`
