@@ -47,12 +47,25 @@ function fighter(name) {
   return wrap;
 }
 
+// Winner's name in bold with a check, loser dimmed; live fights get a tag.
+function side(name, b, key) {
+  const n = fighter(name);
+  if (!b.winner) return n;
+  const wrap = el("span", b.winner === key ? "side won" : "side lost");
+  wrap.append(n);
+  if (b.winner === key) wrap.append(el("span", "wmark", "W"));
+  return wrap;
+}
+
 function boutRow(b) {
-  const row = el("li", "bout");
+  const row = el("li", `bout${b.live ? " live" : ""}${b.winner ? " done" : ""}`);
   const names = el("div", "names");
-  names.append(fighter(b.a), el("span", "vs", "vs"), fighter(b.b));
+  names.append(side(b.a, b, "a"), el("span", "vs", b.winner ? "def." : "vs"), side(b.b, b, "b"));
+  if (b.winner === "b") names.append(...[...names.children].reverse());
   const meta = el("div", "meta");
-  meta.textContent = [b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · ");
+  if (b.live || b.next) meta.append(el("span", "fight-tag", b.live ? "Live now" : "Up next"));
+  meta.append([b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · "));
+  if (b.result) meta.title = "Results from ESPN, unofficial until confirmed";
   row.append(names, meta);
   return row;
 }

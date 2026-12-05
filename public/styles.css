@@ -44,6 +44,11 @@ h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: v
 .names { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-weight: 600; }
 .vs { color: var(--muted); font-size: 12px; font-weight: 400; }
 .meta { color: var(--muted); font-size: 13px; }
+.side { display: inline-flex; align-items: baseline; gap: 4px; }
+.side.lost, .side.lost a { color: var(--muted); font-weight: 500; }
+.wmark { background: #1f7a3a; color: #fff; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 0 4px; line-height: 16px; align-self: center; }
+.bout.live { box-shadow: inset 3px 0 0 var(--live); }
+.fight-tag { color: var(--live); font-weight: 700; margin-right: 6px; }
 .empty { color: var(--muted); padding: 0 16px 14px; margin: 0; }
 .past { margin-top: 18px; }
 .past > summary { cursor: pointer; color: var(--muted); font-size: 15px; text-transform: uppercase; letter-spacing: .08em; padding: 8px 4px; }
