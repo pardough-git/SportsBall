@@ -65,9 +65,18 @@ function fighterName(f) {
   return typeof f === "string" ? f : f.name ?? "TBA";
 }
 
+// The API documents no per-bout status, but drop any bout it marks as
+// cancelled, scrapped or removed rather than show it as still on.
+export function isScrapped(b) {
+  if (!b) return true;
+  if (b.cancelled === true || b.canceled === true || b.is_cancelled === true) return true;
+  const s = String(b.status ?? b.state ?? "").toLowerCase();
+  return ["cancelled", "canceled", "scrapped", "removed", "off"].includes(s);
+}
+
 export function normalizeEvent(e) {
   if (!e || !e.starts_at) return null;
-  const bouts = (Array.isArray(e.card) ? e.card : []).map((b) => ({
+  const bouts = (Array.isArray(e.card) ? e.card : []).filter((b) => !isScrapped(b)).map((b) => ({
     a: fighterName(b.fighter_a),
     b: fighterName(b.fighter_b),
     weightClass: b.weight_class ?? "",

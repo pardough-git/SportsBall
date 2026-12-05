@@ -28,7 +28,7 @@ test("visitors read the cache and don't call the API", async () => {
 
 test("cron fills fight cards for the next events within budget", async () => {
   const day = 24 * 3600e3;
-  const t0 = Date.UTC(2026, 11, 5, 0, 15);
+  const t0 = Date.UTC(2030, 5, 5, 0, 15) // no hand-checked cards on these dates;
   const list = [
     { slug: "ufc-fn-a", title: "UFC Fight Night: A vs B", starts_at: new Date(t0 + 0.5 * day).toISOString(), status: "scheduled" },
     { slug: "ufc-335", title: "UFC 335", starts_at: new Date(t0 + 7 * day).toISOString(), status: "scheduled" },
@@ -45,7 +45,7 @@ test("cron fills fight cards for the next events within budget", async () => {
   const env = { UFCALENDAR_KEY: "k", SCHEDULE: fakeKV() };
   await runScheduled(env, t0);               // list
   await runScheduled(env, t0 + 8 * 3600e3);  // card for next event
-  await runScheduled(env, t0 + 16 * 3600e3); // next event is <2 days away: refresh it again
+  await runScheduled(env, t0 + 16 * 3600e3); // next event is <3 days away: refresh it again
   const data = await readUfc(env);
   assert.equal(urls.length, 3);
   assert.ok(urls[1].endsWith("/ufc-fn-a"));

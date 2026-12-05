@@ -19,7 +19,9 @@ const STATUS_KEY = "ufc:status";
 //   00:15  event list (dates, times, venues)
 //   08:15  full fight card for the next event
 //   16:15  full fight card for the event after it, or the next event again
-//          when it is less than 2 days away (late card changes)
+//          when it is less than 3 days away (fight week: late card changes)
+// Hand-checked cards in src/overrides.js win over the API's pairings (see
+// mergeCard), so a fix merged there shows on the site right after deploy.
 // About 93 calls a month. A hard cap of 95 stops every call past that.
 const RETRY_MS = 8 * 60 * 60 * 1000;
 const MONTHLY_CAP = 95;
@@ -71,16 +73,34 @@ function venueFor(e) {
   return key ? VENUE_OVERRIDES[key] : "";
 }
 
-function withCards(events, cards) {
+// Compare fighters by last name without accents, so "Ion Cuțelaba" and
+// "Ion Cutelaba" count as the same bout.
+const lastName = (n) => String(n ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/\s+/).pop();
+const pairKey = (b) => [lastName(b.a), lastName(b.b)].sort().join("|");
+
+// A hand-checked card (src/overrides.js) decides who fights whom, because the
+// API can lag days behind cancellations and rebookings. Results, segments and
+// title flags still come from the API for any pairing that appears in both.
+export function mergeCard(checked, api = []) {
+  const byPair = new Map(api.map((b) => [pairKey(b), b]));
+  return checked.map((b) => {
+    const m = byPair.get(pairKey(b));
+    if (!m) return b;
+    return { ...b, result: b.result || m.result || "", section: b.section || m.section || "", isTitle: b.isTitle || m.isTitle };
+  });
+}
+
+export function withCards(events, cards) {
   return events.map((e) => {
     let out = e;
     if (!e.venue) {
       const venue = venueFor(e);
       if (venue) out = { ...out, venue };
     }
-    if (e.bouts?.length) return out;
-    const bouts = cards[e.id]?.length ? cards[e.id] : overrideFor(e);
-    return bouts?.length ? { ...out, bouts } : out;
+    const api = e.bouts?.length ? e.bouts : cards[e.id] ?? [];
+    const checked = overrideFor(e);
+    if (checked?.length) return { ...out, bouts: mergeCard(checked, api) };
+    return api.length ? { ...out, bouts: api } : out;
   });
 }
 
@@ -115,7 +135,7 @@ async function refreshCard(env, event) {
     await env.SCHEDULE.put(CARDS_KEY, JSON.stringify(cards));
     if (payload) {
       payload.events = payload.events.map((e) =>
-        e.id === event.id && bouts.length ? { ...e, bouts, ...(full.venue && !e.venue ? { venue: full.venue } : {}), ...(full.mainCardAt ? { mainCardAt: full.mainCardAt } : {}), ...(full.prelimsAt ? { prelimsAt: full.prelimsAt } : {}) } : e,
+        e.id === event.id && bouts.length ? { ...withCards([{ ...e, bouts }], {})[0], ...(full.venue && !e.venue ? { venue: full.venue } : {}), ...(full.mainCardAt ? { mainCardAt: full.mainCardAt } : {}), ...(full.prelimsAt ? { prelimsAt: full.prelimsAt } : {}) } : e,
       );
       await env.SCHEDULE.put(KV_KEY, JSON.stringify(payload));
     }
@@ -136,7 +156,7 @@ export async function runScheduled(env, scheduledTime = Date.now()) {
   if (hour < 8 || !cached?.events?.length) return refreshList(env);
   const [first, second] = nextEvents(cached.events, scheduledTime);
   if (hour < 16) return refreshCard(env, first);
-  const soon = first && Date.parse(first.startsAt) - scheduledTime < 2 * DAY;
+  const soon = first && Date.parse(first.startsAt) - scheduledTime < 3 * DAY;
   return refreshCard(env, soon || !second ? first : second);
 }
 
