@@ -35,12 +35,16 @@ export function layout({ title, description, canonical, body, jsonLd, active = "
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta name="theme-color" content="#0f1115">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/styles.css">
 ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/">Full<span>Slate</span></a>
+  <a class="brand" href="/" aria-label="FullSlate home"><img class="brand-mark" src="/favicon.svg" width="32" height="32" alt=""><span class="brand-text"><span class="brand-name">FullSlate</span><span class="brand-tag">Every game. Live first.</span></span></a>
   <nav class="sports" aria-label="Sports">
     ${tab("ufc", "/", "UFC")}${tab("nfl", "/nfl", "NFL")}${tab("cfb", "/college-football", "College FB")}
   </nav>

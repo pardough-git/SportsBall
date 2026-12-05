@@ -8,8 +8,13 @@ html, body { margin: 0; background: var(--bg); color: var(--text);
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .top { position: sticky; top: 0; z-index: 2; background: var(--bg);
   border-bottom: 1px solid var(--line); padding: 10px 14px 0; }
-.brand { color: var(--text); text-decoration: none; font-weight: 800; font-size: 22px; letter-spacing: -.5px; }
-.brand span { color: var(--accent); }
+/* Logo: red "FS" tile (same art as the favicon) + all-caps wordmark. Tagline shows on wider screens only. */
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--text); text-decoration: none; max-width: calc(100% - 96px); }
+.brand-mark { display: block; width: 32px; height: 32px; flex: none; }
+.brand-text { display: flex; flex-direction: column; min-width: 0; }
+.brand-name { font-weight: 900; font-size: 20px; line-height: 1; letter-spacing: .04em; text-transform: uppercase; }
+.brand-tag { display: none; margin-top: 3px; font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+@media (min-width: 600px) { .brand-tag { display: block; } }
 .sports { display: flex; gap: 18px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
 .sports a, .sports span { white-space: nowrap; font-weight: 600; color: var(--muted); text-decoration: none; padding-bottom: 6px; }
 .sports .active { color: var(--text); border-bottom: 3px solid var(--accent); }
