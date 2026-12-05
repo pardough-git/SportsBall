@@ -196,6 +196,8 @@ async function main() {
       const wiki = { title: found.title, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(found.title.replace(/ /g, "_"))}` };
       await writeFile(`${OUT}${slug}.json`, JSON.stringify({ slug, name, record, wiki, fights: found.fights }) + "\n");
       index[slug] = { name, record };
+      const last = found.fights[0];
+      console.log(`${name}: ${record.w}-${record.l}-${record.d} (${record.ko} KO), ${found.fights.length} fights, last ${last.res} vs ${last.opp} ${last.date} [${found.title}]`);
     } catch (err) {
       errors++;
       console.error(String(err?.message ?? err));
