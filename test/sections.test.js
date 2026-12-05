@@ -35,6 +35,6 @@ test("bouts with unknown sections go last when others are known", () => {
 test("event page shows section headers", () => {
   const html = eventPage({ id: "e", title: "UFC 1", startsAt: "2026-12-13T01:00:00Z", mainCardAt: "2026-12-13T01:00:00Z",
     prelimsAt: "2026-12-12T23:00:00Z", status: "upcoming", venue: "", bouts: [b("m", "main"), b("p", "prelims")] }, {});
-  assert.match(html, /<h3 class="seg"><span class="seg-name">Main card<\/span>/);
+  assert.match(html, /<h3 class="seg seg-main"><span class="seg-name">Main card<\/span>/);
   assert.match(html, /seg-name">Prelims</);
 });

@@ -78,7 +78,7 @@ export function eventPage(event, env) {
     ? groups
         .map(
           (g) =>
-            (g.label ? `<h3 class="seg"><span class="seg-name">${esc(g.label)}</span>${g.time ? `<span class="seg-time">${t(g.time)}</span>` : ""}</h3>` : "") +
+            (g.label ? `<h3 class="seg seg-${g.key}"><span class="seg-name">${esc(g.label)}</span>${g.time ? `<span class="seg-time">${t(g.time)}</span>` : ""}</h3>` : "") +
             `<ul class="bouts">${g.bouts.map(boutLi).join("")}</ul>`,
         )
         .join("")

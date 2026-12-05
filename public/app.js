@@ -45,7 +45,7 @@ function card(e, open) {
   if (groups.length) {
     for (const g of groups) {
       if (g.label) {
-        const h = el("div", "seg");
+        const h = el("div", `seg seg-${g.key}`);
         h.append(el("span", "seg-name", g.label));
         if (g.time) h.append(el("span", "seg-time", fmtTime.format(new Date(g.time))));
         d.append(h);
