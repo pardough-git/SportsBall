@@ -1,0 +1,3 @@
+# ads.txt for fullslate.live
+# Add your ad network line here once approved, for example:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

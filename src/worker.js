@@ -1,5 +1,6 @@
 import { fetchUfcEvents } from "./ufc.js";
 import { sampleUfcEvents } from "./sample.js";
+import { eventPage, notFoundPage, sitemap } from "./pages.js";
 
 const KV_KEY = "ufc:events";
 const STATUS_KEY = "ufc:status";
@@ -64,6 +65,28 @@ export default {
         },
         { headers: { "Cache-Control": "no-store" } },
       );
+    }
+    const m = url.pathname.match(/^\/ufc\/([^/]+)\/?$/);
+    if (m) {
+      const id = decodeURIComponent(m[1]);
+      const data = await readUfc(env);
+      const event = data.events.find((e) => String(e.id) === id);
+      const html = event ? eventPage(event, env) : notFoundPage();
+      return new Response(html, {
+        status: event ? 200 : 404,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
+          ...(data.source === "sample" ? { "X-Robots-Tag": "noindex" } : {}),
+        },
+      });
+    }
+    if (url.pathname === "/sitemap.xml") {
+      const data = await readUfc(env);
+      const events = data.source === "sample" ? [] : data.events;
+      return new Response(sitemap(events), {
+        headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+      });
     }
     return env.ASSETS.fetch(request);
   },

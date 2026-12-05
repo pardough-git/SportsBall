@@ -3,10 +3,12 @@
   "name": "fullslate",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
+  // Keep variables set in the Cloudflare dashboard across Git deploys.
+  "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/ufc/*", "/sitemap.xml"]
   },
   // Refresh schedule data every 6 hours (about 120 upstream calls a month).
   "triggers": { "crons": ["15 */6 * * *"] },
