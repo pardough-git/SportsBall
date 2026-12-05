@@ -8,6 +8,8 @@ export const LEAGUES = {
     name: "NFL",
     path: "/apis/site/v2/sports/football/nfl/scoreboard",
     offset: 0,
+    // Also keep next week's games, shown once this week's games are done.
+    nextWeek: true,
   },
   cfb: {
     key: "cfb",
@@ -19,6 +21,7 @@ export const LEAGUES = {
 };
 
 export const kvKey = (league) => `${league}:games`;
+export const nextKey = (league) => `${league}:next`;
 
 const MIN = 60 * 1000;
 // A game counts as "hot" from 20 minutes before kickoff until it is final,
@@ -99,11 +102,12 @@ export function normalizeScoreboard(body) {
 // keep the reason each one failed, so /api/status shows what happened.
 export const HOSTS = ["https://site.api.espn.com", "https://site.web.api.espn.com"];
 
-export async function fetchScoreboard(league) {
+export async function fetchScoreboard(league, query = "") {
   const errors = [];
+  const path = LEAGUES[league].path + (query ? (LEAGUES[league].path.includes("?") ? "&" : "?") + query : "");
   for (const host of HOSTS) {
     try {
-      const res = await fetch(host + LEAGUES[league].path, { headers: { Accept: "application/json" } });
+      const res = await fetch(host + path, { headers: { Accept: "application/json" } });
       if (res.ok) return normalizeScoreboard(await res.json());
       errors.push(`${new URL(host).hostname} ${res.status}`);
     } catch (err) {
@@ -162,7 +166,47 @@ export async function refreshLeague(env, league, now = Date.now(), force = false
   }
 }
 
+// Which week comes after this one. ESPN season types: 1 pre, 2 regular, 3 post.
+export function weekAfter({ week, seasonType }) {
+  if (!week || !seasonType) return null;
+  let st = seasonType, wk = week + 1;
+  if (st === 1 && wk > 4) { st = 2; wk = 1; }
+  if (st === 2 && wk > 18) { st = 3; wk = 1; }
+  if (st === 3 && wk > 5) return null;
+  return { seasonType: st, week: wk };
+}
+
+export function nextWeekQuery(cur) {
+  const n = weekAfter(cur ?? {});
+  return n ? `${cur.season ? `dates=${cur.season}&` : ""}seasontype=${n.seasonType}&week=${n.week}` : null;
+}
+
+// Next week's games change rarely, so they refresh once an hour (minute 5,
+// which no league's live minutes use) and are only written when changed.
+export async function refreshNext(env, league, now = Date.now()) {
+  if (!LEAGUES[league]?.nextWeek || !env.SCHEDULE) return null;
+  const cur = await env.SCHEDULE.get(kvKey(league), "json");
+  const q = cur?.games ? nextWeekQuery(cur) : null;
+  if (!q) return null;
+  try {
+    // Label it with the week we asked for, whatever the feed echoes back.
+    const fresh = { ...(await fetchScoreboard(league, q)), ...weekAfter(cur) };
+    const old = await env.SCHEDULE.get(nextKey(league), "json");
+    if (old && sameGames(old, fresh)) return old;
+    const payload = { ...fresh, updatedAt: new Date(now).toISOString() };
+    await env.SCHEDULE.put(nextKey(league), JSON.stringify(payload));
+    return payload;
+  } catch (err) {
+    console.error(`${league} next-week refresh failed:`, String(err?.message ?? err));
+    return null;
+  }
+}
+
 export async function runFootball(env, now = Date.now()) {
+  if (Math.floor(now / MIN) % 60 === 5) {
+    for (const league of Object.keys(LEAGUES)) if (LEAGUES[league].nextWeek) await refreshNext(env, league, now);
+    return null;
+  }
   // At most one league fetches per run.
   for (const league of Object.keys(LEAGUES)) {
     const cached = await env.SCHEDULE?.get(kvKey(league), "json");
@@ -177,11 +221,12 @@ const FILL_EVERY_SEC = 180;
 // before any data), the first visitor request fetches once. A short-lived
 // KV marker limits this to one ESPN call per league every 3 minutes, no
 // matter how many visitors arrive, and it stops once data is cached.
-async function firstFill(env, league, now = Date.now()) {
-  const marker = `${league}:fill`;
+async function firstFill(env, league, now = Date.now(), what = "fill") {
+  const marker = `${league}:${what}`;
   if (await env.SCHEDULE.get(marker)) return null;
-  await env.SCHEDULE.put(marker, "1", { expirationTtl: FILL_EVERY_SEC });
-  return refreshLeague(env, league, now, true);
+  // Next week can wait for the hourly refresh, so its retry is slower.
+  await env.SCHEDULE.put(marker, "1", { expirationTtl: what === "fill" ? FILL_EVERY_SEC : 3600 });
+  return what === "fill" ? refreshLeague(env, league, now, true) : refreshNext(env, league, now);
 }
 
 export async function readLeague(env, league, now = Date.now()) {
@@ -189,6 +234,14 @@ export async function readLeague(env, league, now = Date.now()) {
   if (env.SCHEDULE && !cached?.games) {
     const fresh = await firstFill(env, league, now);
     cached = fresh ?? (await env.SCHEDULE.get(kvKey(league), "json")) ?? cached;
+  }
+  let next = null;
+  if (LEAGUES[league]?.nextWeek && env.SCHEDULE && cached?.games) {
+    const want = weekAfter(cached);
+    next = await env.SCHEDULE.get(nextKey(league), "json");
+    const matches = (n) => want && n && n.week === want.week && n.seasonType === want.seasonType;
+    if (want && !matches(next)) next = (await firstFill(env, league, now, "fillnext")) ?? next;
+    if (!matches(next)) next = null; // e.g. ESPN rolled over and the hourly refresh hasn't caught up
   }
   return {
     league,
@@ -199,5 +252,6 @@ export async function readLeague(env, league, now = Date.now()) {
     games: cached?.games ?? [],
     live: isHot(cached?.games ?? [], now),
     error: cached?.games ? null : cached?.lastError ?? null,
+    next: next?.games?.length ? { week: next.week, seasonType: next.seasonType, games: next.games } : null,
   };
 }

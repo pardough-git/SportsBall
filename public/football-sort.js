@@ -26,3 +26,17 @@ export function byDay(games, dayKey) {
   }
   return days;
 }
+
+// US holidays that football is played on, by the visitor's local date.
+export function holidayName(d) {
+  const m = d.getMonth() + 1, day = d.getDate(), wd = d.getDay();
+  if (m === 11 && wd === 4 && day >= 22 && day <= 28) return "Thanksgiving";
+  if (m === 11 && wd === 5 && day >= 23 && day <= 29) return "Black Friday";
+  if (m === 12 && day === 24) return "Christmas Eve";
+  if (m === 12 && day === 25) return "Christmas";
+  if (m === 12 && day === 31) return "New Year's Eve";
+  if (m === 1 && day === 1) return "New Year's Day";
+  if (m === 1 && wd === 1 && day >= 15 && day <= 21) return "MLK Day";
+  if (m === 9 && wd === 1 && day <= 7) return "Labor Day";
+  return "";
+}
