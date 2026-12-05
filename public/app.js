@@ -108,6 +108,7 @@ function render(data) {
   groups.upcoming = groups.upcoming.filter((e) => !hasFav(e));
   const fill = (id, list, openFirst) => {
     const sec = document.getElementById(id);
+    if (!sec) return; // an older cached page without this section
     const box = sec.querySelector(".list");
     box.replaceChildren(...list.map((e, i) => card(e, openFirst && i === 0)));
     sec.hidden = list.length === 0;
@@ -115,7 +116,8 @@ function render(data) {
   fill("live", groups.live, true);
   fill("mine", mine, groups.live.length === 0);
   fill("upcoming", groups.upcoming, groups.live.length === 0 && mine.length === 0);
-  document.getElementById("favtip").hidden = [...favs].some((f) => f.startsWith("ufc:"));
+  const tip = document.getElementById("favtip");
+  if (tip) tip.hidden = [...favs].some((f) => f.startsWith("ufc:"));
   fill("past", groups.past, false);
 
   const status = document.getElementById("status");

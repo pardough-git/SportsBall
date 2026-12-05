@@ -1,0 +1,5 @@
+# Browsers must check for a newer copy (a quick 304 when unchanged) before
+# using a cached page, script or stylesheet, so a deploy never leaves a new
+# page running old scripts.
+/*
+  Cache-Control: no-cache
