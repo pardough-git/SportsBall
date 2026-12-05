@@ -4,8 +4,10 @@
 
 const UPSTREAM = "https://api.ufcalendar.com/v1/events?org=ufc";
 
-export async function fetchUfcEvents(apiKey, fetchImpl = fetch) {
-  const res = await fetchImpl(UPSTREAM, {
+const BASE = "https://api.ufcalendar.com/v1/events";
+
+async function getJson(url, apiKey) {
+  const res = await fetch(url, {
     headers: {
       Authorization: `Bearer ${apiKey.trim()}`,
       Accept: "application/json",
@@ -16,7 +18,17 @@ export async function fetchUfcEvents(apiKey, fetchImpl = fetch) {
     const text = (await res.text()).slice(0, 200);
     throw new Error(`UFCalendar responded ${res.status}: ${text}`);
   }
-  const body = await res.json();
+  return res.json();
+}
+
+// One event with its full fight card (the list endpoint may omit bouts).
+export async function fetchUfcEvent(apiKey, slug) {
+  const body = await getJson(`${BASE}/${encodeURIComponent(slug)}`, apiKey);
+  return normalizeEvent(body?.data ?? body);
+}
+
+export async function fetchUfcEvents(apiKey) {
+  const body = await getJson(UPSTREAM, apiKey);
   const list = Array.isArray(body) ? body
     : Array.isArray(body?.data) ? body.data
     : Array.isArray(body?.events) ? body.events

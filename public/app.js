@@ -45,7 +45,7 @@ function card(e, open) {
     e.bouts.forEach((b) => ul.append(boutRow(b)));
     d.append(ul);
   } else {
-    d.append(el("p", "empty", "Fight card not announced yet."));
+    d.append(el("p", "empty", "Full fight card coming soon."));
   }
   const more = el("a", "more", "Start times, full card & where to watch →");
   more.href = `/ufc/${encodeURIComponent(e.id)}`;
