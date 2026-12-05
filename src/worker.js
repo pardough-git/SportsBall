@@ -3,6 +3,7 @@ import { sampleUfcEvents } from "./sample.js";
 import { eventPage, notFoundPage, sitemap } from "./pages.js";
 import { CARD_OVERRIDES } from "./overrides.js";
 import { runFootball, readLeague } from "./football.js";
+import { fighterResponse, fighterSlugs } from "./fighters.js";
 
 const UFC_CRON = "15 */8 * * *";
 const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb" };
@@ -180,6 +181,8 @@ export default {
         { headers: { "Cache-Control": "no-store" } },
       );
     }
+    const fm = url.pathname.match(/^\/ufc\/fighter\/([^/]+)\/?$/);
+    if (fm) return fighterResponse(request, env, fm[1], () => readUfc(env));
     const m = url.pathname.match(/^\/ufc\/([^/]+)\/?$/);
     if (m) {
       const id = decodeURIComponent(m[1]);
@@ -198,7 +201,8 @@ export default {
     if (url.pathname === "/sitemap.xml") {
       const data = await readUfc(env);
       const events = data.source === "sample" ? [] : data.events;
-      return new Response(sitemap(events), {
+      const fighters = await fighterSlugs(env, url.origin).catch(() => []);
+      return new Response(sitemap(events, fighters), {
         headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
       });
     }

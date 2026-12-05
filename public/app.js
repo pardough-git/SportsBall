@@ -1,4 +1,5 @@
 import { groupEvents } from "/schedule.js";
+import { fighterPath, isRealFighter } from "/fighter-slug.js";
 import { groupBouts } from "/card-sections.js";
 
 const fmtDate = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
@@ -21,10 +22,17 @@ function timesLine(e) {
   return parts.join(" · ");
 }
 
+function fighter(name) {
+  if (!isRealFighter(name)) return el("span", "f", name);
+  const a = el("a", "f", name);
+  a.href = fighterPath(name);
+  return a;
+}
+
 function boutRow(b) {
   const row = el("li", "bout");
   const names = el("div", "names");
-  names.append(el("span", "f", b.a), el("span", "vs", "vs"), el("span", "f", b.b));
+  names.append(fighter(b.a), el("span", "vs", "vs"), fighter(b.b));
   const meta = el("div", "meta");
   meta.textContent = [b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · ");
   row.append(names, meta);
