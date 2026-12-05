@@ -80,7 +80,8 @@ function render(data) {
   const status = document.getElementById("status");
   const none = !groups.live.length && !groups.upcoming.length && !groups.final.length;
   status.hidden = !none;
-  if (none) status.textContent = data.source === "none" ? "Schedule is loading for the first time. Check back in a few minutes." : "No games this week.";
+  if (none) status.textContent = data.error ? "Couldn't reach the score feed. Trying again shortly."
+    : data.source === "none" ? "Schedule is loading for the first time. Check back in a minute." : "No games this week.";
 
   const week = data.week ? (data.seasonType === 3 ? "Postseason" : data.seasonType === 1 ? `Preseason week ${data.week}` : `Week ${data.week}`) : "";
   document.getElementById("week").textContent = week;
@@ -103,7 +104,7 @@ async function load() {
   } catch {
     if (!lastData) document.getElementById("status").textContent = "Couldn't load games. Pull down to retry.";
   }
-  timer = setTimeout(load, live ? 30_000 : 120_000);
+  timer = setTimeout(load, live || !lastData?.games?.length ? 30_000 : 120_000);
 }
 
 if (top25Box) {
