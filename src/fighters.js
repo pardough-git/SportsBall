@@ -51,7 +51,7 @@ function recordText(r) {
 function nextBox(next) {
   if (!next) return "";
   const when = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(new Date(next.event.startsAt));
-  return `<section class="next-fight"><h2>Next fight</h2><p><strong>vs <a href="${fighterHref(fighterSlug(next.opp))}">${esc(next.opp)}</a></strong>${next.wc ? ` · ${esc(next.wc)}` : ""}</p><p class="meta"><a href="/ufc/${encodeURIComponent(next.event.id)}">${esc(next.event.title)}</a> · ${esc(when)}</p></section>`;
+  return `<section class="next-fight"><h2>Next fight</h2><p><strong>vs <a href="${fighterHref(fighterSlug(next.opp))}">${esc(next.opp)}</a></strong>${next.wc ? ` · ${esc(next.wc)}` : ""}</p><p class="meta"><a href="/ufc/${encodeURIComponent(next.event.id)}">${esc(next.event.title)}</a> · <time datetime="${esc(next.event.startsAt)}" data-local="date-short">${esc(when)}</time></p></section>`;
 }
 
 export function fighterPage(f, next = null) {

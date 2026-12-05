@@ -176,8 +176,8 @@ export function weekPage(league, data, w, aff = {}) {
   <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a>${league === "nfl" ? ` · <a href="#standings">Division standings</a>` : ""}</p>
   <h1>${esc(NAME[league])} ${SEASON}: ${esc(label)}</h1>
   ${weekNav(league, data, w)}
-  ${days.map((d) => `<h3 class="day">${esc(d.label)}</h3>${d.games.map((g) => gameRow(league, g, aff)).join("")}`).join("")}
-  <p class="small note">Dates are Eastern; times switch to your time zone. Tap a team for its full ${SEASON} schedule and results. Source: ESPN.</p>
+  <div data-et-day>${days.map((d) => `<h3 class="day">${esc(d.label)}</h3>${d.games.map((g) => gameRow(league, g, aff)).join("")}`).join("")}</div>
+  <p class="small note">Days are Eastern. Times switch to the time zone picked at the top right. Tap a team for its full ${SEASON} schedule and results. Source: ESPN.</p>
   ${standingsHtml(league, data)}
 </article>`;
   return layout({ title, description, canonical: `${SITE}${weekPath(league, w.seasonType, w.week)}`, body, active: league });
@@ -218,7 +218,8 @@ export function teamPage(league, slug, games, aff = {}) {
     const res = g.state === "final" ? (g.me.winner ? "W" : g.opp.winner ? "L" : "T") : "";
     const where = g.home ? (g.neutral ? "vs" : "vs") : "@";
     const score = g.state === "final" ? `${esc(g.me.score)}-${esc(g.opp.score)}` : g.state === "live" ? `${esc(g.me.score)}-${esc(g.opp.score)} · ${esc(g.detail)}` : t(g.startsAt, g.timeTbd);
-    const meta = [weekLabel(league, g.seasonType, g.week), etDay.format(new Date(g.startsAt)), g.note].filter(Boolean).map(esc);
+    const day = `<time datetime="${esc(g.startsAt)}" data-local="day">${esc(etDay.format(new Date(g.startsAt)))}</time>`;
+    const meta = [esc(weekLabel(league, g.seasonType, g.week)), day, esc(g.note)].filter(Boolean);
     if (g.state === "upcoming" || g.state === "live") meta.push(watchHtml(g.tv, aff));
     return `<li class="fight res-${res ? res.toLowerCase() : "nc"}"><span class="res">${res || (g.state === "live" ? "LIVE" : "–")}</span><div class="fight-body"><div class="opp">${where} ${teamLink(league, g.opp)}</div><div class="how">${score}</div><div class="meta">${meta.filter(Boolean).join(" · ")}</div></div></li>`;
   };
@@ -233,7 +234,7 @@ export function teamPage(league, slug, games, aff = {}) {
   <p class="record"><span>${SEASON} record</span> <strong>${esc(recText(rec))}</strong>${me.rank ? ` <span class="small">· No. ${me.rank} in the AP Top 25</span>` : ""}</p>
   ${rest.length ? `<section class="event card-full"><h2 class="pad">Remaining schedule</h2><ul class="fights">${rest.map(row).join("")}</ul></section>` : ""}
   ${played.length ? `<section class="event card-full"><h2 class="pad">${SEASON} results</h2><ul class="fights">${[...played].reverse().map(row).join("")}</ul></section>` : ""}
-  <p class="small note">Regular season and postseason. Dates are Eastern; times switch to your time zone. Source: ESPN.</p>
+  <p class="small note">Regular season and postseason. Times switch to the time zone picked at the top right. Source: ESPN.</p>
 </article>`;
   const jsonLd = { "@context": "https://schema.org", "@type": "SportsTeam", name: full, sport: "American football", url: `${SITE}${teamHref(league, slug)}` };
   return layout({ title, description, canonical: `${SITE}${teamHref(league, slug)}`, body, jsonLd, active: league });

@@ -3,6 +3,7 @@ import { fighterPath, fighterSlug, isRealFighter } from "/fighter-slug.js";
 import { groupBouts } from "/card-sections.js";
 import { getFavs } from "/favorites.js";
 import { streamLink } from "/watch-links.js";
+import { tzFormat, tzFooterText, onTzChange, mountTzPicker } from "/tz.js";
 import { ufcCalEvent, ufcIsAhead, calMenuHtml, calPath } from "/calendar.js";
 
 let favs = new Set();
@@ -16,9 +17,9 @@ function isFavFighter(name) {
 }
 const hasFav = (e) => (e.bouts ?? []).some((b) => isFavFighter(b.a) || isFavFighter(b.b));
 
-const fmtDate = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-const fmtTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const fmtDate = tzFormat({ weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const fmtTime = tzFormat({ hour: "numeric", minute: "2-digit" });
+let lastData = null;
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -100,6 +101,7 @@ function card(e, open) {
 }
 
 function render(data) {
+  lastData = data;
   favs = getFavs();
   affiliates = data.watch ?? {};
   const groups = groupEvents(data.events ?? []);
@@ -131,7 +133,7 @@ function render(data) {
     status.className = "status sample";
     status.textContent = "Showing sample data. Real schedule coming soon.";
   }
-  document.getElementById("tz").textContent = `Times shown in your time zone (${tzName}).`;
+  document.getElementById("tz").textContent = tzFooterText();
   document.getElementById("updated").textContent = `Updated ${fmtDate.format(new Date(data.updatedAt))} ${fmtTime.format(new Date(data.updatedAt))}`;
 }
 
@@ -145,6 +147,8 @@ async function load() {
   }
 }
 
+mountTzPicker();
+onTzChange(() => { if (lastData) render(lastData); });
 load();
 setInterval(load, 60_000);
 window.addEventListener("storage", (e) => { if (e.key === "fs-favs") load(); });

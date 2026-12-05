@@ -2,16 +2,16 @@ import { groupGames, byDay, holidayName, pageSections, pickFavorites } from "/fo
 import { LEAGUE_PATH } from "/team-slug.js";
 import { getFavs } from "/favorites.js";
 import { watchHtml } from "/watch-links.js";
+import { tzFormat, tzFooterText, onTzChange, mountTzPicker, dayKeyIn, wallDate } from "/tz.js";
 import { gameCalEvent, calMenuHtml, calPath } from "/calendar.js";
 
 const league = document.body.dataset.league; // "nfl" or "cfb"
-const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" });
-const fmtMonthDay = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
-const fmtWeekday = new Intl.DateTimeFormat(undefined, { weekday: "long" });
-const fmtShortWeekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-const fmtTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const fmtDay = tzFormat({ weekday: "long", month: "short", day: "numeric" });
+const fmtMonthDay = tzFormat({ month: "short", day: "numeric" });
+const fmtWeekday = tzFormat({ weekday: "long" });
+const fmtShortWeekday = tzFormat({ weekday: "short" });
+const fmtTime = tzFormat({ hour: "numeric", minute: "2-digit" });
+const dayKey = (d) => dayKeyIn(d);
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -22,11 +22,10 @@ const el = (tag, cls, text) => {
 
 // "Thursday · Nov 26 · Thanksgiving", "Today · Sunday · Dec 6"
 function dayLabel(d) {
-  const today = new Date();
-  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  const rel = dayKey(d) === dayKey(today) ? "Today" : dayKey(d) === dayKey(tomorrow) ? "Tomorrow" : dayKey(d) === dayKey(yesterday) ? "Yesterday" : "";
-  return [rel, fmtWeekday.format(d), fmtMonthDay.format(d), holidayName(d)].filter(Boolean).join(" · ");
+  const now = Date.now();
+  const k = dayKey(d);
+  const rel = k === dayKey(new Date(now)) ? "Today" : k === dayKey(new Date(now + 864e5)) ? "Tomorrow" : k === dayKey(new Date(now - 864e5)) ? "Yesterday" : "";
+  return [rel, fmtWeekday.format(d), fmtMonthDay.format(d), holidayName(wallDate(d))].filter(Boolean).join(" · ");
 }
 
 // Day headers followed by that day's games.
@@ -149,7 +148,7 @@ function render(data) {
 
   const showingNext = sec.showingNext;
   document.getElementById("week").textContent = showingNext ? weekName(data.next.week, data.next.seasonType) : weekName(data.week, data.seasonType);
-  document.getElementById("tz").textContent = `Times shown in your time zone (${tzName}).`;
+  document.getElementById("tz").textContent = tzFooterText();
   document.getElementById("updated").textContent = data.updatedAt
     ? `Scores updated ${fmtTime.format(new Date(data.updatedAt))}${data.live ? " · refreshing every few minutes" : ""}`
     : "";
@@ -180,4 +179,6 @@ if (top25Box) {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 window.addEventListener("storage", (e) => { if (e.key === "fs-favs" && lastData) render(lastData); });
+mountTzPicker();
+onTzChange(() => { if (lastData) render(lastData); });
 load();
