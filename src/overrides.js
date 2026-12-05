@@ -1,5 +1,9 @@
-// Hand-entered fight cards, keyed by UFCalendar event slug (the part after
-// /ufc/ in the page URL). Used only when the API has no bouts for that event.
+// Hand-checked fight cards, keyed by UFCalendar event slug (the part after
+// /ufc/ in the page URL). When an event is listed here, this list decides who
+// fights whom, even if the API has a card: the API can lag days behind
+// cancellations and opponent changes. Results still come from the API when
+// the same two fighters appear there. Remove a scrapped bout here and the
+// site drops it on the next deploy.
 // section is "main", "prelims" or "early prelims"; leave it "" when the
 // source doesn't split the card (the page then shows one plain list).
 // Source: ufcalendar.com public event pages, checked 2026-12-05.
