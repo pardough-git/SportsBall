@@ -1,1 +1,484 @@
-{ "boxers": {} }
+{
+ "boxers": {
+  "albert-ramirez": {
+   "name": "Albert Ramirez",
+   "record": {
+    "w": 23,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 19
+   }
+  },
+  "amanda-serrano": {
+   "name": "Amanda Serrano",
+   "record": {
+    "w": 50,
+    "l": 4,
+    "d": 1,
+    "nc": 0,
+    "ko": 32
+   }
+  },
+  "anthony-cacace": {
+   "name": "Anthony Cacace",
+   "record": {
+    "w": 25,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 9
+   }
+  },
+  "anthony-joshua": {
+   "name": "Anthony Joshua",
+   "record": {
+    "w": 30,
+    "l": 4,
+    "d": 0,
+    "nc": 0,
+    "ko": 27
+   }
+  },
+  "antonio-vargas": {
+   "name": "Antonio Vargas",
+   "record": {
+    "w": 19,
+    "l": 2,
+    "d": 1,
+    "nc": 1,
+    "ko": 11
+   }
+  },
+  "brian-mendoza": {
+   "name": "Brian Mendoza",
+   "record": {
+    "w": 23,
+    "l": 5,
+    "d": 0,
+    "nc": 0,
+    "ko": 17
+   }
+  },
+  "brian-norman-jr": {
+   "name": "Brian Norman Jr.",
+   "record": {
+    "w": 29,
+    "l": 1,
+    "d": 0,
+    "nc": 2,
+    "ko": 23
+   }
+  },
+  "callum-smith": {
+   "name": "Callum Smith",
+   "record": {
+    "w": 31,
+    "l": 2,
+    "d": 0,
+    "nc": 0,
+    "ko": 22
+   }
+  },
+  "caroline-dubois": {
+   "name": "Caroline Dubois",
+   "record": {
+    "w": 14,
+    "l": 0,
+    "d": 1,
+    "nc": 0,
+    "ko": 5
+   }
+  },
+  "cedric-doumbe": {
+   "name": "Cédric Doumbé",
+   "record": {
+    "w": 1,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 0
+   }
+  },
+  "chantelle-cameron": {
+   "name": "Chantelle Cameron",
+   "record": {
+    "w": 23,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 8
+   }
+  },
+  "daniel-dubois": {
+   "name": "Daniel Dubois",
+   "record": {
+    "w": 24,
+    "l": 3,
+    "d": 0,
+    "nc": 0,
+    "ko": 23
+   }
+  },
+  "david-benavidez": {
+   "name": "David Benavidez",
+   "record": {
+    "w": 32,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 26
+   }
+  },
+  "deontay-wilder": {
+   "name": "Deontay Wilder",
+   "record": {
+    "w": 45,
+    "l": 4,
+    "d": 1,
+    "nc": 0,
+    "ko": 43
+   }
+  },
+  "devin-haney": {
+   "name": "Devin Haney",
+   "record": {
+    "w": 33,
+    "l": 0,
+    "d": 0,
+    "nc": 1,
+    "ko": 15
+   }
+  },
+  "dmitry-bivol": {
+   "name": "Dmitry Bivol",
+   "record": {
+    "w": 25,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 12
+   }
+  },
+  "elnur-samedov": {
+   "name": "Elnur Samedov",
+   "record": {
+    "w": 22,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 11
+   }
+  },
+  "emiliano-vargas": {
+   "name": "Emiliano Vargas",
+   "record": {
+    "w": 18,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 15
+   }
+  },
+  "erislandy-lara": {
+   "name": "Erislandy Lara",
+   "record": {
+    "w": 32,
+    "l": 3,
+    "d": 3,
+    "nc": 0,
+    "ko": 19
+   }
+  },
+  "jacob-bank": {
+   "name": "Jacob Bank",
+   "record": {
+    "w": 20,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 11
+   }
+  },
+  "jake-paul": {
+   "name": "Jake Paul",
+   "record": {
+    "w": 12,
+    "l": 2,
+    "d": 0,
+    "nc": 0,
+    "ko": 7
+   }
+  },
+  "james-dickens": {
+   "name": "James Dickens",
+   "record": {
+    "w": 37,
+    "l": 6,
+    "d": 0,
+    "nc": 0,
+    "ko": 15
+   }
+  },
+  "jaron-ennis": {
+   "name": "Jaron Ennis",
+   "record": {
+    "w": 36,
+    "l": 0,
+    "d": 0,
+    "nc": 1,
+    "ko": 32
+   }
+  },
+  "jermell-charlo": {
+   "name": "Jermell Charlo",
+   "record": {
+    "w": 35,
+    "l": 2,
+    "d": 1,
+    "nc": 0,
+    "ko": 19
+   }
+  },
+  "jesus-ramos-jr": {
+   "name": "Jesus Ramos Jr.",
+   "record": {
+    "w": 24,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 19
+   }
+  },
+  "joe-cordina": {
+   "name": "Joe Cordina",
+   "record": {
+    "w": 19,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 9
+   }
+  },
+  "joey-canoy": {
+   "name": "Joey Canoy",
+   "record": {
+    "w": 26,
+    "l": 5,
+    "d": 2,
+    "nc": 1,
+    "ko": 15
+   }
+  },
+  "joseph-parker": {
+   "name": "Joseph Parker",
+   "record": {
+    "w": 36,
+    "l": 4,
+    "d": 0,
+    "nc": 0,
+    "ko": 24
+   }
+  },
+  "josh-kelly": {
+   "name": "Josh Kelly",
+   "record": {
+    "w": 19,
+    "l": 1,
+    "d": 1,
+    "nc": 0,
+    "ko": 9
+   }
+  },
+  "lewis-crocker": {
+   "name": "Lewis Crocker",
+   "record": {
+    "w": 22,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 11
+   }
+  },
+  "liam-paro": {
+   "name": "Liam Paro",
+   "record": {
+    "w": 28,
+    "l": 1,
+    "d": 0,
+    "nc": 0,
+    "ko": 16
+   }
+  },
+  "martin-bakole": {
+   "name": "Martin Bakole",
+   "record": {
+    "w": 21,
+    "l": 2,
+    "d": 1,
+    "nc": 0,
+    "ko": 16
+   }
+  },
+  "mauricio-lara": {
+   "name": "Mauricio Lara",
+   "record": {
+    "w": 31,
+    "l": 3,
+    "d": 2,
+    "nc": 0,
+    "ko": 24
+   }
+  },
+  "michal-cieslak": {
+   "name": "Michal Cieslak",
+   "record": {
+    "w": 28,
+    "l": 2,
+    "d": 0,
+    "nc": 1,
+    "ko": 22
+   }
+  },
+  "mikaela-mayer": {
+   "name": "Mikaela Mayer",
+   "record": {
+    "w": 22,
+    "l": 3,
+    "d": 0,
+    "nc": 0,
+    "ko": 5
+   }
+  },
+  "nick-ball": {
+   "name": "Nick Ball",
+   "record": {
+    "w": 23,
+    "l": 1,
+    "d": 1,
+    "nc": 0,
+    "ko": 13
+   }
+  },
+  "nikita-tszyu": {
+   "name": "Nikita Tszyu",
+   "record": {
+    "w": 12,
+    "l": 0,
+    "d": 1,
+    "nc": 1,
+    "ko": 10
+   }
+  },
+  "oscar-collazo": {
+   "name": "Oscar Collazo",
+   "record": {
+    "w": 15,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 12
+   }
+  },
+  "owen-cooper": {
+   "name": "Owen Cooper",
+   "record": {
+    "w": 12,
+    "l": 2,
+    "d": 0,
+    "nc": 0,
+    "ko": 4
+   }
+  },
+  "rene-santiago": {
+   "name": "Rene Santiago",
+   "record": {
+    "w": 16,
+    "l": 4,
+    "d": 0,
+    "nc": 0,
+    "ko": 9
+   }
+  },
+  "ryan-garner": {
+   "name": "Ryan Garner",
+   "record": {
+    "w": 20,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 10
+   }
+  },
+  "shokichi-iwata": {
+   "name": "Shokichi Iwata",
+   "record": {
+    "w": 17,
+    "l": 2,
+    "d": 0,
+    "nc": 0,
+    "ko": 14
+   }
+  },
+  "stephanie-han": {
+   "name": "Stephanie Han",
+   "record": {
+    "w": 13,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 3
+   }
+  },
+  "tenshin-nasukawa": {
+   "name": "Tenshin Nasukawa",
+   "record": {
+    "w": 8,
+    "l": 2,
+    "d": 0,
+    "nc": 0,
+    "ko": 3
+   }
+  },
+  "tim-tszyu": {
+   "name": "Tim Tszyu",
+   "record": {
+    "w": 28,
+    "l": 3,
+    "d": 0,
+    "nc": 0,
+    "ko": 18
+   }
+  },
+  "tyson-fury": {
+   "name": "Tyson Fury",
+   "record": {
+    "w": 36,
+    "l": 2,
+    "d": 1,
+    "nc": 0,
+    "ko": 25
+   }
+  },
+  "vergil-ortiz-jr": {
+   "name": "Vergil Ortiz Jr.",
+   "record": {
+    "w": 24,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 22
+   }
+  },
+  "zhanibek-alimkhanuly": {
+   "name": "Zhanibek Alimkhanuly",
+   "record": {
+    "w": 17,
+    "l": 0,
+    "d": 0,
+    "nc": 0,
+    "ko": 12
+   }
+  }
+ }
+}
