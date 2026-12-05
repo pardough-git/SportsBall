@@ -128,6 +128,9 @@ const optionText = (id, label) => `${label} · ${tzOffset(id) || tzAbbr(id)}`;
 
 // The compact picker in the top-right of the header.
 export function mountTzPicker() {
+  // Every page with the header calls this, so wire the live tab dots here too.
+  // (Loaded lazily so Node tests can import this file.)
+  import("/live-tabs.js").then((m) => m.mountLiveTabs()).catch(() => {});
   const header = document.querySelector("header.top");
   if (!header || header.querySelector(".tzpick")) return;
   const wrap = document.createElement("label");

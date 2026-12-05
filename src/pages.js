@@ -4,6 +4,15 @@ import { fighterPath, isRealFighter } from "../public/fighter-slug.js";
 import { groupBouts } from "../public/card-sections.js";
 import { ufcCalEvent, ufcIsAhead, calMenuHtml, calPath } from "../public/calendar.js";
 
+// Header tab order: football first (most searched), then the fight sports.
+// Keep public/*.html headers in the same order.
+export const SPORT_TABS = [
+  ["nfl", "/nfl", "NFL"],
+  ["cfb", "/college-football", "College FB"],
+  ["ufc", "/", "UFC"],
+  ["boxing", "/boxing", "Boxing"],
+];
+
 export const SITE = "https://fullslate.live";
 
 export const esc = (s) =>
@@ -23,7 +32,7 @@ export const favButton = (id) =>
 const t = (iso) => (iso ? `<time datetime="${esc(iso)}" data-local="time">${esc(etTime.format(new Date(iso)))} ET</time>` : "");
 
 export function layout({ title, description, canonical, body, jsonLd, active = "ufc" }) {
-  const tab = (key, href, label) => `<a${active === key ? ' class="active" aria-current="page"' : ""} href="${href}">${label}</a>`;
+  const tab = (key, href, label) => `<a${active === key ? ' class="active" aria-current="page"' : ""} href="${href}" data-sport="${key}">${label}</a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -47,7 +56,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
 <header class="top">
   <a class="brand" href="/" aria-label="FullSlate home"><img class="brand-mark" src="/favicon.svg" width="32" height="32" alt=""><span class="brand-text"><span class="brand-name">FullSlate</span><span class="brand-tag">Every game. Live first.</span></span></a>
   <nav class="sports" aria-label="Sports">
-    ${tab("ufc", "/", "UFC")}${tab("nfl", "/nfl", "NFL")}${tab("cfb", "/college-football", "College FB")}${tab("boxing", "/boxing", "Boxing")}
+    ${SPORT_TABS.map(([key, href, label]) => tab(key, href, label)).join("")}
   </nav>
 </header>
 <main>${body}</main>
