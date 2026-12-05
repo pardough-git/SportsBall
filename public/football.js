@@ -93,7 +93,7 @@ function render(data) {
 
   const past = document.getElementById("final");
   fillByDay(past.querySelector(".list"), [...groups.final].reverse());
-  past.querySelector("summary").textContent = `Final scores (${groups.final.length})`;
+  past.querySelector("summary").textContent = `${nextGames.length ? `${weekName(data.week, data.seasonType)} final` : "Final"} scores (${groups.final.length})`;
   past.hidden = groups.final.length === 0;
 
   const status = document.getElementById("status");
