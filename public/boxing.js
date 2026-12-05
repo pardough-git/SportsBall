@@ -35,7 +35,7 @@ function timesLine(e) {
   if (e.status === "cancelled") return "Cancelled";
   const parts = [];
   if (e.ringWalkAt) parts.push(`Ring walks ~${time(e.ringWalkAt)}`);
-  if (e.mainCardAt) parts.push(`Main card ${time(e.mainCardAt)}`);
+  if (e.mainCardAt) parts.push(`Main Card ${time(e.mainCardAt)}`);
   else if (e.startsAt) parts.push(`Starts ${time(e.startsAt)}`);
   return parts.length ? parts.join(" · ") : "Start time TBA";
 }

@@ -30,9 +30,9 @@ const el = (tag, cls, text) => {
 
 function timesLine(e) {
   const parts = [];
-  if (e.mainCardAt) parts.push(`Main card ${fmtTime.format(new Date(e.mainCardAt))}`);
+  if (e.mainCardAt) parts.push(`Main Card ${fmtTime.format(new Date(e.mainCardAt))}`);
   if (e.prelimsAt) parts.push(`Prelims ${fmtTime.format(new Date(e.prelimsAt))}`);
-  if (e.earlyPrelimsAt) parts.push(`Early prelims ${fmtTime.format(new Date(e.earlyPrelimsAt))}`);
+  if (e.earlyPrelimsAt) parts.push(`Early Prelims ${fmtTime.format(new Date(e.earlyPrelimsAt))}`);
   if (!parts.length) parts.push(fmtTime.format(new Date(e.startsAt)));
   return parts.join(" · ");
 }

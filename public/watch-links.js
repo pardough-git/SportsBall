@@ -21,7 +21,7 @@ export const STREAMS = {
 
 // Shown next to watch links (FTC disclosure). Links to /privacy#affiliate-links.
 export const DISCLOSURE_HTML =
-  'We may earn a commission if you sign up through streaming links. <a href="/privacy#affiliate-links">How this works</a>';
+  'We may earn a commission if you sign up through streaming links. <a href="/privacy#affiliate-links">How This Works</a>';
 
 // First match wins for each network name.
 const RULES = [

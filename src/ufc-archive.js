@@ -83,7 +83,7 @@ export function pastEventPage(e, archive) {
   const nav = [older && `<a href="${pastHref(older)}">← ${esc(older.title)}</a>`, newer && `<a href="${pastHref(newer)}">${esc(newer.title)} →</a>`].filter(Boolean).join("");
   const body = `
 <article class="event-page past-event">
-  <p class="crumbs"><a href="/">UFC schedule</a> › <a href="${PAST_PATH}">Past events</a></p>
+  <p class="crumbs"><a href="/">UFC Schedule</a> › <a href="${PAST_PATH}">Past Events</a></p>
   <h1>${esc(e.title)}</h1>
   <p class="when">${esc(date)} · <span class="kind${isNumbered(e.title) ? " num" : ""}">${esc(kindOf(e))}</span></p>
   ${e.location ? `<p class="venue">${esc(e.location)}</p>` : ""}
@@ -122,11 +122,11 @@ export function pastListPage(archive) {
   const since = archive?.from ? fmtMonth.format(at(archive.from)) : "";
   const body = `
 <article class="past-page">
-  <p class="crumbs"><a href="/">UFC schedule</a></p>
-  <h1>Past UFC events &amp; results</h1>
+  <p class="crumbs"><a href="/">UFC Schedule</a></p>
+  <h1>Past UFC Events &amp; Results</h1>
   <p class="intro">Every UFC card${since ? ` since ${esc(since)}` : ""}, numbered events and Fight Nights, newest first. Tap a card for every fight's winner, method, round and time.</p>
   ${sections || `<p class="status">No past events yet.</p>`}
-  <p class="small note">Official results from UFCStats, usually added a few days after each event. The latest card's live results are on the <a href="/">UFC schedule</a>.</p>
+  <p class="small note">Official results from UFCStats, usually added a few days after each event. The latest card's live results are on the <a href="/">UFC Schedule</a>.</p>
 </article>`;
   return layout({
     title: "Past UFC Events & Results: Every Recent Card | FullSlate",

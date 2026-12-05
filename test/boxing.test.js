@@ -117,7 +117,7 @@ test("boxer page shows record, next fight and Wikipedia credit", () => {
   assert.match(html, /2 KOs/);
   assert.match(html, /href="\/boxing\/fighter\/bo-bee"/);
   assert.match(html, /CC BY-SA 4.0/);
-  assert.match(html, /Next fight/);
+  assert.match(html, /Next Fight/);
   assert.equal(recordText({ w: 1, l: 0, d: 1, nc: 0 }), "1-0-1");
   assert.equal(boxerPath("Vergil Ortiz Jr."), "/boxing/fighter/vergil-ortiz-jr");
 });
@@ -153,6 +153,6 @@ test("worker serves the boxing API, event pages and calendar", async () => {
   const cal = await worker.fetch(new Request("https://fullslate.live/cal/boxing/haney-vs-paro-2026-12-19.ics"), env, {});
   assert.match(await cal.text(), /DTSTART:20261220T010000Z/);
   const boxer = await worker.fetch(new Request("https://fullslate.live/boxing/fighter/devin-haney"), env, {});
-  assert.match(await boxer.text(), /Next fight/);
+  assert.match(await boxer.text(), /Next Fight/);
   assert.ok(boxingIsAhead(BOXING_EVENTS[0], Date.parse("2026-12-01T00:00:00Z")));
 });

@@ -92,7 +92,7 @@ test("merges results into the site's card by pairing", async () => {
   assert.equal(e.bouts[0].result, "");
   assert.equal(e.status, "upcoming"); // not every fight is done
   const html = eventPage(e, {});
-  assert.match(html, /Fight card &amp; results/);
+  assert.match(html, /Fight Card &amp; Results/);
   assert.match(html, /class="side won">.*Jafel Filho.*<span class="wmark">W<\/span>/);
   assert.match(html, /Live now/);
 });

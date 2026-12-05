@@ -51,7 +51,7 @@ function recordText(r) {
 function nextBox(next) {
   if (!next) return "";
   const when = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(new Date(next.event.startsAt));
-  return `<section class="next-fight"><h2>Next fight</h2><p><strong>vs <a href="${fighterHref(fighterSlug(next.opp))}">${esc(next.opp)}</a></strong>${next.wc ? ` · ${esc(next.wc)}` : ""}</p><p class="meta"><a href="/ufc/${encodeURIComponent(next.event.id)}">${esc(next.event.title)}</a> · <time datetime="${esc(next.event.startsAt)}" data-local="date-short">${esc(when)}</time></p></section>`;
+  return `<section class="next-fight"><h2>Next Fight</h2><p><strong>vs <a href="${fighterHref(fighterSlug(next.opp))}">${esc(next.opp)}</a></strong>${next.wc ? ` · ${esc(next.wc)}` : ""}</p><p class="meta"><a href="/ufc/${encodeURIComponent(next.event.id)}">${esc(next.event.title)}</a> · <time datetime="${esc(next.event.startsAt)}" data-local="date-short">${esc(when)}</time></p></section>`;
 }
 
 export function fighterPage(f, next = null) {
@@ -71,14 +71,14 @@ export function fighterPage(f, next = null) {
     .join("");
   const body = `
 <article class="fighter-page">
-  <p class="crumbs"><a href="/">UFC schedule</a></p>
+  <p class="crumbs"><a href="/">UFC Schedule</a></p>
   <h1>${esc(f.name)}</h1>
   ${favButton(`ufc:${f.slug}`)}
   ${f.nickname ? `<p class="nick">"${esc(f.nickname)}"</p>` : ""}
   <p class="record"><span>UFC record</span> <strong>${esc(rec)}</strong> <span class="small">(W-L${r.d ? "-D" : ""})</span></p>
   ${facts ? `<p class="facts">${esc(facts)}</p>` : ""}
   ${nextBox(next)}
-  <section class="event card-full"><h2 class="pad">UFC fight history</h2><ul class="fights">${rows}</ul></section>
+  <section class="event card-full"><h2 class="pad">UFC Fight History</h2><ul class="fights">${rows}</ul></section>
   <p class="small note">UFC fights only (not other promotions), newest first. Results usually appear a few days after each event. Source: UFCStats.</p>
 </article>`;
   const jsonLd = {
@@ -99,7 +99,7 @@ function choicePage(base, list) {
     title: `${name}: UFC Fighters | FullSlate`,
     description: `More than one UFC fighter is named ${name}. Pick one to see their UFC fight history.`,
     canonical: `${SITE}${fighterHref(base)}`,
-    body: `<article class="prose"><p class="crumbs"><a href="/">UFC schedule</a></p><h1>${esc(name)}</h1><p>More than one UFC fighter has this name:</p><ul>${items}</ul></article>`,
+    body: `<article class="prose"><p class="crumbs"><a href="/">UFC Schedule</a></p><h1>${esc(name)}</h1><p>More than one UFC fighter has this name:</p><ul>${items}</ul></article>`,
   });
 }
 
@@ -108,7 +108,7 @@ function noHistoryPage(name, next, slug = "") {
     title: `${name}: UFC Fight History | FullSlate`,
     description: `${name} has no UFC fights on record yet.`,
     canonical: SITE,
-    body: `<article class="fighter-page"><p class="crumbs"><a href="/">UFC schedule</a></p><h1>${esc(name)}</h1>${slug ? favButton(`ufc:${slug}`) : ""}<p class="status">No UFC fights on record yet${next ? ". This looks like a UFC debut" : ""}. New results usually show up a few days after an event.</p>${nextBox(next)}</article>`,
+    body: `<article class="fighter-page"><p class="crumbs"><a href="/">UFC Schedule</a></p><h1>${esc(name)}</h1>${slug ? favButton(`ufc:${slug}`) : ""}<p class="status">No UFC fights on record yet${next ? ". This looks like a UFC debut" : ""}. New results usually show up a few days after an event.</p>${nextBox(next)}</article>`,
   });
 }
 
