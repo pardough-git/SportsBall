@@ -1,6 +1,7 @@
 import { fetchUfcEvents, fetchUfcEvent } from "./ufc.js";
 import { sampleUfcEvents } from "./sample.js";
 import { eventPage, notFoundPage, sitemap } from "./pages.js";
+import { CARD_OVERRIDES } from "./overrides.js";
 
 const KV_KEY = "ufc:events";
 const CARDS_KEY = "ufc:cards";
@@ -47,7 +48,11 @@ async function budgeted(env, label, fn) {
 }
 
 function withCards(events, cards) {
-  return events.map((e) => (!e.bouts?.length && cards[e.id]?.length ? { ...e, bouts: cards[e.id] } : e));
+  return events.map((e) => {
+    if (e.bouts?.length) return e;
+    const bouts = cards[e.id]?.length ? cards[e.id] : CARD_OVERRIDES[e.id];
+    return bouts?.length ? { ...e, bouts } : e;
+  });
 }
 
 async function refreshList(env) {
@@ -90,6 +95,13 @@ async function refreshCard(env, event) {
 }
 
 export async function runScheduled(env, scheduledTime = Date.now()) {
+  // Paid plan: set UFC_FULL_REFRESH=true (and raise UFC_MONTHLY_CAP) to fetch
+  // the list plus every upcoming card on each run.
+  if (String(env.UFC_FULL_REFRESH).toLowerCase() === "true") {
+    const fresh = await refreshList(env);
+    for (const e of nextEvents(fresh?.events ?? [], scheduledTime)) await refreshCard(env, e);
+    return fresh;
+  }
   const hour = new Date(scheduledTime).getUTCHours();
   const cached = await env.SCHEDULE?.get(KV_KEY, "json");
   if (hour < 8 || !cached?.events?.length) return refreshList(env);
@@ -102,7 +114,7 @@ export async function runScheduled(env, scheduledTime = Date.now()) {
 async function readUfc(env) {
   if (env.SCHEDULE) {
     const cached = await env.SCHEDULE.get(KV_KEY, "json");
-    if (cached && cached.events?.length) return cached;
+    if (cached && cached.events?.length) return { ...cached, events: withCards(cached.events, {}) };
     const { lastAttempt } = await getStatus(env);
     if (!lastAttempt || Date.now() - Date.parse(lastAttempt) > RETRY_MS) {
       const fresh = await refreshList(env);

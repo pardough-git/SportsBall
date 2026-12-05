@@ -55,3 +55,21 @@ test("cron fills fight cards for the next events within budget", async () => {
   await runScheduled(env, t0 + day);
   assert.equal((await readUfc(env)).events[0].bouts.length, 1);
 });
+
+test("full refresh mode fetches every upcoming card", async () => {
+  const day = 24 * 3600e3;
+  const t0 = Date.UTC(2026, 11, 5, 0, 15);
+  const list = [1, 2, 3, 4].map((i) => ({ slug: `ev-${i}`, title: `UFC ${i}`, starts_at: new Date(t0 + i * day).toISOString() }));
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    calls++;
+    if (String(url).includes("?org=ufc")) return Response.json({ data: list });
+    const slug = String(url).split("/").pop();
+    return Response.json({ data: { ...list.find((e) => e.slug === slug), card: [{ fighter_a: "X", fighter_b: "Y" }] } });
+  };
+  const { runScheduled } = await import("../src/worker.js");
+  const env = { UFCALENDAR_KEY: "k", SCHEDULE: fakeKV(), UFC_FULL_REFRESH: "true", UFC_MONTHLY_CAP: 25000 };
+  await runScheduled(env, t0);
+  assert.equal(calls, 5);
+  assert.ok((await readUfc(env)).events.every((e) => e.bouts.length === 1));
+});
