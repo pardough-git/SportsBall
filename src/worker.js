@@ -15,6 +15,13 @@ async function readUfc(env) {
   if (env.SCHEDULE) {
     const cached = await env.SCHEDULE.get(KV_KEY, "json");
     if (cached) return cached;
+    // First visit after deploy: fill the cache now instead of waiting for cron.
+    try {
+      const fresh = await refreshUfc(env);
+      if (fresh) return fresh;
+    } catch (err) {
+      console.error("UFC refresh failed", err);
+    }
   }
   return { updatedAt: new Date().toISOString(), source: "sample", events: sampleUfcEvents() };
 }

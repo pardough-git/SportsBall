@@ -23,8 +23,14 @@ npm test
 
 ## Go live on Cloudflare
 
-1. `npx wrangler login`
-2. `npx wrangler kv namespace create SCHEDULE` and paste the id into `wrangler.jsonc`.
-3. `npx wrangler secret put UFCALENDAR_KEY` (free key from ufcalendar.com/account/api).
-4. `npm run deploy`, then in the Cloudflare dashboard add `fullslate.live` as a
-   custom domain for the `fullslate` Worker.
+The KV namespace (`fullslate-schedule`) already exists and is set in `wrangler.jsonc`.
+
+From the Cloudflare dashboard (works on a phone):
+1. Workers & Pages → Create → Import a repository → pick `SportsBall`. Leave the
+   build settings at their defaults (deploy command `npx wrangler deploy`).
+2. After the first deploy, open the `fullslate` Worker → Settings → Variables and
+   Secrets → add a **Secret** named `UFCALENDAR_KEY` with your UFCalendar key.
+3. Settings → Domains & Routes → Add → Custom domain → `fullslate.live`.
+
+Or from a terminal: `npx wrangler login`, `npx wrangler secret put UFCALENDAR_KEY`,
+`npm run deploy`, then add the custom domain as in step 3.
