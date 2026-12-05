@@ -227,3 +227,25 @@ test("live games always lead the page; finished games never sit above them", asy
   assert.deepEqual(s.final.map((x) => x.id).sort(), ["f1", "f2"]); // favorite's final folded with the rest
   assert.equal(s.next.length, 0);
 });
+
+test("browsers never cache the scores JSON, and an old edge copy is ignored", async () => {
+  const env = { SCHEDULE: fakeKV() };
+  const g = (state) => JSON.stringify({ updatedAt: new Date().toISOString(), games: [{ id: "1", state, startsAt: new Date().toISOString(), home: {}, away: {} }] });
+  await env.SCHEDULE.put(kvKey("cfb"), g("live"));
+  const store = new Map();
+  const old = globalThis.caches;
+  globalThis.caches = { default: { match: async (r) => store.get(r.url)?.clone(), put: async (r, res) => { store.set(r.url, res); } } };
+  try {
+    const pending = [];
+    const ctx = { waitUntil: (p) => pending.push(p) };
+    const res = await worker.fetch(new Request("https://fullslate.live/api/cfb?t=1"), env, ctx);
+    await Promise.all(pending);
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+    assert.equal((await res.json()).games[0].state, "live");
+    // A stale edge copy (older than its TTL) must not be served.
+    const [key] = store.keys();
+    store.set(key, new Response(g("upcoming"), { headers: { "x-stored-at": String(Date.now() - 10 * 60e3), "x-ttl": "30" } }));
+    const again = await worker.fetch(new Request("https://fullslate.live/api/cfb?t=2"), env, ctx);
+    assert.equal((await again.json()).games[0].state, "live");
+  } finally { globalThis.caches = old; }
+});

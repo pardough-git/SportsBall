@@ -179,17 +179,29 @@ async function readUfc(env) {
 const refreshUfc = refreshList;
 export { refreshUfc, readUfc };
 
-// Football JSON for the pages. Each Cloudflare location keeps a copy for 30
-// seconds, so many visitors share one KV read. Never calls ESPN.
+// Football JSON for the pages. Each Cloudflare location keeps a copy for up
+// to 30 seconds (2 minutes when nothing is live), so many visitors share one
+// KV read. Never calls ESPN. Browsers and any zone cache get no-store, so a
+// phone that loaded the page before kickoff can never keep showing pre-game
+// data; the edge copy is also dropped if it is older than its own TTL.
 async function footballApi(request, env, ctx, league) {
   const cache = globalThis.caches?.default;
   const cacheKey = new Request(new URL(request.url).origin + "/api/" + league, { method: "GET" });
+  const fresh = (body) => new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   const hit = cache && (await cache.match(cacheKey));
-  if (hit) return hit;
+  if (hit) {
+    const age = Date.now() - Number(hit.headers.get("x-stored-at") || 0);
+    const ttl = Number(hit.headers.get("x-ttl") || 0) * 1000;
+    if (age >= 0 && age < ttl) return fresh(hit.body);
+  }
   const data = await readLeague(env, league);
-  const res = Response.json({ ...data, watch: affiliateLinks(env) }, { headers: { "Cache-Control": `public, max-age=${data.live ? 30 : data.games.length ? 120 : 10}` } });
-  if (cache && ctx && data.games.length) ctx.waitUntil(cache.put(cacheKey, res.clone()));
-  return res;
+  const body = JSON.stringify({ ...data, watch: affiliateLinks(env) });
+  const ttl = data.live ? 30 : 120;
+  if (cache && ctx && data.games.length) {
+    const copy = new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}`, "x-stored-at": String(Date.now()), "x-ttl": String(ttl) } });
+    ctx.waitUntil(cache.put(cacheKey, copy));
+  }
+  return fresh(body);
 }
 
 export default {
