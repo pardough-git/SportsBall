@@ -105,6 +105,6 @@ test("NFL division standings from final scores", async () => {
   ]); // playoff game not counted; Raiders ahead on point differential
   const html = weekPage("nfl", { ...data, weeks: data.weeks }, data.weeks[0]);
   assert.match(html, /id="standings"/);
-  assert.match(html, /href="#standings"/);
+  assert.match(html, /2026 Season<\/a> · <a href="#standings">Division standings/);
   assert.doesNotMatch(weekPage("cfb", data, data.weeks[0]), /id="standings"/);
 });

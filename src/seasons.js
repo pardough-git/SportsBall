@@ -173,10 +173,9 @@ export function weekPage(league, data, w, aff = {}) {
   const description = `Every ${NAME[league]} ${label} game of the ${SEASON} season${done ? ` with final scores` : ""}, kickoff times and TV channels.`;
   const body = `
 <article class="season-page">
-  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a></p>
+  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a>${league === "nfl" ? ` · <a href="#standings">Division standings</a>` : ""}</p>
   <h1>${esc(NAME[league])} ${SEASON}: ${esc(label)}</h1>
   ${weekNav(league, data, w)}
-  ${league === "nfl" ? `<p class="crumbs"><a href="#standings">Division standings ↓</a></p>` : ""}
   ${days.map((d) => `<h3 class="day">${esc(d.label)}</h3>${d.games.map((g) => gameRow(league, g, aff)).join("")}`).join("")}
   <p class="small note">Dates are Eastern; times switch to your time zone. Tap a team for its full ${SEASON} schedule and results. Source: ESPN.</p>
   ${standingsHtml(league, data)}
@@ -228,7 +227,7 @@ export function teamPage(league, slug, games, aff = {}) {
   const description = `${full} ${SEASON} season: ${recText(rec)} record, every game result with scores${next ? `, and the next game ${next.home ? "vs" : "at"} ${next.opp.full}` : ""}.`;
   const body = `
 <article class="fighter-page team-page">
-  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a></p>
+  <p class="crumbs"><a href="${LEAGUE_PATH[league]}">${esc(NAME[league])} live scores</a> · <a href="${seasonPath(league)}">${SEASON} Season</a>${league === "nfl" ? ` · <a href="${seasonPath(league)}#standings">Division standings</a>` : ""}</p>
   <h1>${esc(full)}</h1>
   <div class="actions">${favButton(`${league}:${slug}`)}${rest.length ? subscribeMenuHtml(calPath.team(league, slug)) : ""}</div>
   <p class="record"><span>${SEASON} record</span> <strong>${esc(recText(rec))}</strong>${me.rank ? ` <span class="small">· No. ${me.rank} in the AP Top 25</span>` : ""}</p>
