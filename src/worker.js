@@ -18,7 +18,7 @@ const STATUS_KEY = "ufc:status";
 //          when it is less than 2 days away (late card changes)
 // About 93 calls a month. A hard cap of 95 stops every call past that.
 const RETRY_MS = 8 * 60 * 60 * 1000;
-export const MONTHLY_CAP = 95;
+const MONTHLY_CAP = 95;
 const DAY = 24 * 3600 * 1000;
 
 async function getStatus(env) {

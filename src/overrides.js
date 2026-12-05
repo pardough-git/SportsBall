@@ -1,5 +1,7 @@
 // Hand-entered fight cards, keyed by UFCalendar event slug (the part after
 // /ufc/ in the page URL). Used only when the API has no bouts for that event.
+// section is "main", "prelims" or "early prelims"; leave it "" when the
+// source doesn't split the card (the page then shows one plain list).
 // Source: ufcalendar.com public event pages, checked 2026-12-05.
 // UFC 337 (2027-02-20) and the Feb 27 and Mar 6 2027 Fight Nights had no
 // announced bouts yet.
@@ -231,7 +233,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Featherweight",
       "isTitle": false,
       "isMain": true,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -240,7 +242,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -249,7 +251,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -258,7 +260,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -267,7 +269,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Heavyweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -276,7 +278,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Heavyweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -285,7 +287,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Middleweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -294,7 +296,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Flyweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -303,7 +305,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Lightweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -312,7 +314,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Lightweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -321,7 +323,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Bantamweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -330,7 +332,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Heavyweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -339,7 +341,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Women's Strawweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     }
   ],
@@ -350,7 +352,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": true,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -359,7 +361,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Featherweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -368,7 +370,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -377,7 +379,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Middleweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -386,7 +388,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Featherweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -395,7 +397,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Middleweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -404,7 +406,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Featherweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -413,7 +415,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Featherweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -422,7 +424,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Women's Strawweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -431,7 +433,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -440,7 +442,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Women's Bantamweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     }
   ],
@@ -451,7 +453,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Flyweight",
       "isTitle": true,
       "isMain": true,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -460,7 +462,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Interim Welterweight",
       "isTitle": true,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -469,7 +471,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Lightweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -478,7 +480,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Heavyweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -487,7 +489,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Middleweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -496,7 +498,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Heavyweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -505,7 +507,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Bantamweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -514,7 +516,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -523,7 +525,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Middleweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     }
   ],
@@ -534,7 +536,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Lightweight",
       "isTitle": false,
       "isMain": true,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -543,7 +545,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Light Heavyweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -552,7 +554,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Welterweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -561,7 +563,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Featherweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     },
     {
@@ -570,7 +572,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Featherweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "",
       "result": ""
     }
   ],
@@ -581,7 +583,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Middleweight",
       "isTitle": false,
       "isMain": true,
-      "section": "main",
+      "section": "",
       "result": ""
     }
   ]
