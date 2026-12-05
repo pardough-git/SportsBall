@@ -121,3 +121,27 @@ a.tlink:hover, a.tlink:focus-visible, .team a:hover, .team a:focus-visible, .tea
 .weeks .wk { flex: 0 0 auto; min-width: 36px; text-align: center; padding: 6px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .weeks .wk.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .team-page .fight .res { flex-basis: 40px; }
+/* Favorites */
+.tip { color: var(--muted); font-size: 13px; margin: 8px 4px 0; }
+.mine h2 { color: var(--gold); }
+.favstar { color: var(--gold); font-size: .85em; margin-right: 4px; }
+.favname { display: inline-flex; align-items: baseline; }
+.fav-btn { font: inherit; font-size: 14px; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.fav-btn[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
+/* Watch links and Add to calendar */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin: 10px 0 14px; }
+.actions.pad { margin: 0; padding: 12px 16px; border-top: 1px solid var(--line); }
+.watch-btn.sm { padding: 8px 14px; font-size: 14px; }
+a.stream { color: #ff6b6d; font-weight: 600; text-underline-offset: 2px; }
+details.cal > summary { list-style: none; cursor: pointer; display: inline-block; font-size: 14px; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; }
+details.cal > summary::-webkit-details-marker { display: none; }
+details.cal > summary::before { content: "+ "; color: var(--accent); }
+details.cal[open] > summary::before { content: "– "; }
+.cal-opts { display: flex; flex-direction: column; margin-top: 6px; background: #12151b; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cal-opts a { padding: 10px 14px; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.cal-opts a:last-child { border-bottom: 0; }
+.gmeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.gmeta details.cal { margin-left: auto; }
+.gmeta details.cal[open] { flex-basis: 100%; }
+.gmeta details.cal > summary { font-size: 12px; padding: 3px 10px; float: right; }
+.gmeta details.cal[open] .cal-opts { clear: both; }

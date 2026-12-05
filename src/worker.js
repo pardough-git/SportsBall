@@ -5,6 +5,8 @@ import { CARD_OVERRIDES } from "./overrides.js";
 import { runFootball, readLeague } from "./football.js";
 import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from "./seasons.js";
 import { fighterResponse, fighterSlugs } from "./fighters.js";
+import { calendarResponse } from "./calendar-feed.js";
+import { affiliateLinks } from "./watch.js";
 
 const UFC_CRON = "15 */8 * * *";
 const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb" };
@@ -150,7 +152,7 @@ async function footballApi(request, env, ctx, league) {
   const hit = cache && (await cache.match(cacheKey));
   if (hit) return hit;
   const data = await readLeague(env, league);
-  const res = Response.json(data, { headers: { "Cache-Control": `public, max-age=${data.live ? 30 : data.games.length ? 120 : 10}` } });
+  const res = Response.json({ ...data, watch: affiliateLinks(env) }, { headers: { "Cache-Control": `public, max-age=${data.live ? 30 : data.games.length ? 120 : 10}` } });
   if (cache && ctx && data.games.length) ctx.waitUntil(cache.put(cacheKey, res.clone()));
   return res;
 }
@@ -160,7 +162,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/ufc") {
       const data = await readUfc(env);
-      return Response.json(data, { headers: { "Cache-Control": "public, max-age=60" } });
+      return Response.json({ ...data, watch: affiliateLinks(env) }, { headers: { "Cache-Control": "public, max-age=60" } });
     }
     if (FOOTBALL_API[url.pathname]) return footballApi(request, env, ctx, FOOTBALL_API[url.pathname]);
     if (url.pathname === "/api/status") {
@@ -182,6 +184,8 @@ export default {
         { headers: { "Cache-Control": "no-store" } },
       );
     }
+    const cal = await calendarResponse(request, env, ctx, () => readUfc(env));
+    if (cal) return cal;
     const season = await seasonResponse(request, env, ctx);
     if (season) return season;
     const fm = url.pathname.match(/^\/ufc\/fighter\/([^/]+)\/?$/);
