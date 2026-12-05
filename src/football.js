@@ -6,14 +6,14 @@ export const LEAGUES = {
   nfl: {
     key: "nfl",
     name: "NFL",
-    url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+    path: "/apis/site/v2/sports/football/nfl/scoreboard",
     offset: 0,
   },
   cfb: {
     key: "cfb",
     name: "College Football",
     // groups=80 is every FBS game, not just ESPN's featured ones.
-    url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&limit=300",
+    path: "/apis/site/v2/sports/football/college-football/scoreboard?groups=80&limit=300",
     offset: 1,
   },
 };
@@ -95,12 +95,22 @@ export function normalizeScoreboard(body) {
   };
 }
 
+// ESPN serves the same public feed from two hosts. Try them in order and
+// keep the reason each one failed, so /api/status shows what happened.
+export const HOSTS = ["https://site.api.espn.com", "https://site.web.api.espn.com"];
+
 export async function fetchScoreboard(league) {
-  const res = await fetch(LEAGUES[league].url, {
-    headers: { Accept: "application/json", "User-Agent": "FullSlate/1.0 (+https://fullslate.live)" },
-  });
-  if (!res.ok) throw new Error(`ESPN ${league} responded ${res.status}`);
-  return normalizeScoreboard(await res.json());
+  const errors = [];
+  for (const host of HOSTS) {
+    try {
+      const res = await fetch(host + LEAGUES[league].path, { headers: { Accept: "application/json" } });
+      if (res.ok) return normalizeScoreboard(await res.json());
+      errors.push(`${new URL(host).hostname} ${res.status}`);
+    } catch (err) {
+      errors.push(`${new URL(host).hostname} ${String(err?.message ?? err).slice(0, 80)}`);
+    }
+  }
+  throw new Error(`ESPN ${league} failed: ${errors.join("; ")}`);
 }
 
 export function isHot(games, now = Date.now()) {
@@ -141,11 +151,12 @@ export async function refreshLeague(env, league, now = Date.now(), force = false
   } catch (err) {
     const msg = String(err?.message ?? err);
     console.error(`${league} refresh failed:`, msg);
-    // Record the error at most once, so a long outage can't burn writes.
-    if (cached && !cached.lastError) {
-      await env.SCHEDULE.put(kvKey(league), JSON.stringify({ ...cached, lastError: msg, lastErrorAt: new Date(now).toISOString() }));
-    } else if (!cached) {
-      await env.SCHEDULE.put(kvKey(league), JSON.stringify({ league, games: null, updatedAt: null, lastError: msg, lastErrorAt: new Date(now).toISOString() }));
+    // Record a new or changed error, or refresh it hourly, so a long outage
+    // can't burn KV writes.
+    const stale = !cached?.lastErrorAt || now - Date.parse(cached.lastErrorAt) > 60 * MIN;
+    if (!cached || cached.lastError !== msg || stale) {
+      const base = cached ?? { league, games: null, updatedAt: null };
+      await env.SCHEDULE.put(kvKey(league), JSON.stringify({ ...base, lastError: msg, lastErrorAt: new Date(now).toISOString() }));
     }
     return null;
   }

@@ -109,7 +109,7 @@ test("an ESPN outage records the error once and keeps old scores", async () => {
   const nfl = JSON.parse(kv.m.get(kvKey("nfl")));
   assert.equal(nfl.games.length, 1);
   assert.match(nfl.lastError, /503/);
-  assert.ok(kv.writes <= 4, `writes: ${kv.writes}`);
+  assert.ok(kv.writes <= 6, `writes: ${kv.writes}`);
 });
 
 test("visitors never call ESPN once data is cached; an empty cache fills once", async () => {
@@ -121,7 +121,7 @@ test("visitors never call ESPN once data is cached; an empty cache fills once", 
     assert.equal(res.status, 200);
     await worker.fetch(new Request("https://fullslate.live/api/cfb"), env, { waitUntil() {} });
   }
-  assert.equal(calls, 2); // one first-fill try per league, then throttled
+  assert.equal(calls, 4); // one first-fill try per league (two ESPN hosts each), then throttled
   const nfl = await readLeague(env, "nfl");
   assert.deepEqual(nfl.games, []);
   assert.match(nfl.error, /500/);
@@ -148,4 +148,21 @@ test("the UFC cron still runs UFC, and the minute cron runs football", async () 
   await worker.scheduled({ cron: "* * * * *", scheduledTime: Date.UTC(2026, 11, 5, 0, 16) }, env, ctx);
   await Promise.all(ctx.p);
   assert.ok(urls.length === 1 && urls[0].includes("espn.com"));
+});
+
+test("falls back to ESPN's second host when the first refuses", async () => {
+  const seen = [];
+  globalThis.fetch = async (url) => {
+    seen.push(new URL(url).hostname);
+    if (String(url).includes("site.api.espn.com")) return new Response("Forbidden", { status: 403 });
+    return Response.json({ week: { number: 14 }, events: [espnEvent("1", new Date(T0).toISOString(), "pre")] });
+  };
+  const kv = fakeKV();
+  const r = await runFootball({ SCHEDULE: kv }, T0);
+  assert.equal(r.games.length, 1);
+  assert.deepEqual(seen, ["site.api.espn.com", "site.web.api.espn.com"]);
+  globalThis.fetch = async () => new Response("Forbidden", { status: 403 });
+  const kv2 = fakeKV();
+  await runFootball({ SCHEDULE: kv2 }, T0);
+  assert.match(JSON.parse(kv2.m.get(kvKey("nfl"))).lastError, /site\.api\.espn\.com 403; site\.web\.api\.espn\.com 403/);
 });
