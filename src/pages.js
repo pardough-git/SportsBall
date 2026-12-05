@@ -1,0 +1,119 @@
+import { watchOptions } from "./watch.js";
+
+export const SITE = "https://fullslate.live";
+
+export const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const etDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const etTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+
+const t = (iso) => (iso ? `<time datetime="${esc(iso)}" data-local="time">${esc(etTime.format(new Date(iso)))} ET</time>` : "");
+
+export function layout({ title, description, canonical, body, jsonLd }) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(canonical)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(canonical)}">
+<meta name="theme-color" content="#0f1115">
+<link rel="stylesheet" href="/styles.css">
+${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">Full<span>Slate</span></a>
+  <nav class="sports" aria-label="Sports">
+    <a class="active" href="/">UFC</a>
+    <span class="soon">NFL</span><span class="soon">College FB</span><span class="soon">NBA</span><span class="soon">NHL</span>
+  </nav>
+</header>
+<main>${body}</main>
+<footer class="foot">
+  <p><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a></p>
+  <p class="small">FullSlate is independent and not affiliated with the UFC or any league. Some links may earn us a commission.</p>
+</footer>
+<script src="/local-time.js" defer></script>
+</body>
+</html>`;
+}
+
+function watchBox(event, env) {
+  const items = watchOptions(event, env)
+    .map((o) => {
+      const name = o.url
+        ? `<a class="watch-btn" href="${esc(o.url)}" rel="${o.affiliate ? "sponsored " : ""}noopener" target="_blank">${esc(o.name)}</a>`
+        : `<span class="watch-btn plain">${esc(o.name)}</span>`;
+      return `<li>${name}<span class="meta">${esc(o.note)}</span></li>`;
+    })
+    .join("");
+  return `<section class="watch"><h2>Where to watch (US)</h2><ul>${items}</ul></section>`;
+}
+
+export function eventPage(event, env) {
+  const date = etDate.format(new Date(event.startsAt));
+  const main = event.bouts.find((b) => b.isMain) ?? event.bouts[0];
+  const headline = main ? `${main.a} vs ${main.b}` : "";
+  const title = `${event.title}: Date, Start Time, Fight Card & Where to Watch | FullSlate`;
+  const description = `${event.title}${headline && !event.title.includes(main.a) ? ` (${headline})` : ""} on ${date}. Main card and prelim start times, the full fight card, and where to watch.`;
+  const times = [
+    event.mainCardAt && `<li><span>Main card</span>${t(event.mainCardAt)}</li>`,
+    event.prelimsAt && `<li><span>Prelims</span>${t(event.prelimsAt)}</li>`,
+    event.earlyPrelimsAt && `<li><span>Early prelims</span>${t(event.earlyPrelimsAt)}</li>`,
+  ].filter(Boolean);
+  if (!times.length) times.push(`<li><span>Starts</span>${t(event.startsAt)}</li>`);
+  const bouts = event.bouts.length
+    ? `<ul class="bouts">${event.bouts
+        .map(
+          (b) => `<li class="bout"><div class="names"><span class="f">${esc(b.a)}</span><span class="vs">vs</span><span class="f">${esc(b.b)}</span></div><div class="meta">${esc(
+            [b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · "),
+          )}</div></li>`,
+        )
+        .join("")}</ul>`
+    : `<p class="empty">Fight card not announced yet.</p>`;
+  const body = `
+<article class="event-page">
+  <p class="crumbs"><a href="/">UFC schedule</a></p>
+  <h1>${esc(event.title)}</h1>
+  <p class="when">${esc(date)}${event.status === "cancelled" ? " · <strong>Cancelled</strong>" : ""}</p>
+  ${event.venue ? `<p class="venue">${esc(event.venue)}</p>` : ""}
+  <ul class="start-times">${times.join("")}</ul>
+  ${watchBox(event, env)}
+  <section class="event card-full"><h2 class="pad">Fight card</h2>${bouts}</section>
+</article>`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SportsEvent",
+    name: event.title,
+    startDate: event.startsAt,
+    eventStatus: event.status === "cancelled" ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled",
+    sport: "Mixed Martial Arts",
+    url: `${SITE}/ufc/${event.id}`,
+    ...(event.venue ? { location: { "@type": "Place", name: event.venue, address: event.venue } } : {}),
+    ...(main ? { competitor: [{ "@type": "Person", name: main.a }, { "@type": "Person", name: main.b }] } : {}),
+  };
+  return layout({ title, description, canonical: `${SITE}/ufc/${encodeURIComponent(event.id)}`, body, jsonLd });
+}
+
+export function notFoundPage() {
+  return layout({
+    title: "Event not found | FullSlate",
+    description: "This event could not be found.",
+    canonical: SITE,
+    body: `<p class="status">We couldn't find that event. <a href="/">See the full UFC schedule</a>.</p>`,
+  });
+}
+
+export function sitemap(events) {
+  const urls = ["/", "/about", "/contact", "/privacy", ...events.map((e) => `/ufc/${encodeURIComponent(e.id)}`)];
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${esc(SITE + u)}</loc></url>`).join("\n")}
+</urlset>`;
+}
