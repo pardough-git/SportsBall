@@ -50,7 +50,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
   <p><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a></p>
   <p class="small">FullSlate is independent and not affiliated with the UFC or any league. Some links may earn us a commission.</p>
 </footer>
-<script src="/local-time.js" defer></script>
+<script type="module" src="/local-time.js"></script>
 <script type="module" src="/page.js"></script>
 </body>
 </html>`;
@@ -98,7 +98,7 @@ export function eventPage(event, env) {
 <article class="event-page">
   <p class="crumbs"><a href="/">UFC schedule</a></p>
   <h1>${esc(event.title)}</h1>
-  <p class="when">${esc(date)}${event.status === "cancelled" ? " · <strong>Cancelled</strong>" : ""}</p>
+  <p class="when"><time datetime="${esc(event.startsAt)}" data-local="date">${esc(date)}</time>${event.status === "cancelled" ? " · <strong>Cancelled</strong>" : ""}</p>
   ${event.venue ? `<p class="venue">${esc(event.venue)}</p>` : ""}
   <ul class="start-times">${times.join("")}</ul>
   ${ufcIsAhead(event) ? `<div class="actions">${calMenuHtml(calPath.ufc(event.id), ufcCalEvent(event))}</div>` : ""}
