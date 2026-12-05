@@ -81,3 +81,24 @@ a { color: #ff6b6d; }
 .game.live .gstatus { color: var(--live); }
 .game.final .gstatus { color: var(--muted); }
 .gmeta { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+/* Fighter links and fighter pages */
+a.f { color: inherit; text-decoration: underline; text-decoration-color: rgba(154,163,178,.45); text-underline-offset: 3px; }
+a.f:hover, a.f:focus-visible { text-decoration-color: var(--accent); }
+.fighter-page h1 { font-size: 26px; margin: 6px 0 2px; }
+.fighter-page .nick { color: var(--muted); margin: 0 0 8px; font-style: italic; }
+.fighter-page .record { font-size: 18px; margin: 8px 0 4px; }
+.fighter-page .record span:first-child { color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+.fighter-page .facts { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.next-fight { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
+.next-fight h2 { margin: 0 0 6px; }
+.next-fight p { margin: 2px 0; }
+.fights { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.fight { display: flex; gap: 12px; align-items: flex-start; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.fight:last-child { border-bottom: 0; }
+.fight .res { flex: 0 0 34px; text-align: center; font-weight: 800; font-size: 13px; border-radius: 8px; padding: 6px 0; background: var(--line); color: var(--text); }
+.res-w .res { background: #1f7a3d; color: #fff; }
+.res-l .res { background: #8a2328; color: #fff; }
+.fight-body { min-width: 0; }
+.fight .opp { font-weight: 600; }
+.fight .how { font-size: 14px; }
+.note { color: var(--muted); margin-top: 12px; }

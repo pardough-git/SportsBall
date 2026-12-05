@@ -1,4 +1,5 @@
 import { watchOptions } from "./watch.js";
+import { fighterPath, isRealFighter } from "../public/fighter-slug.js";
 
 export const SITE = "https://fullslate.live";
 
@@ -7,6 +8,10 @@ export const esc = (s) =>
 
 const etDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric", year: "numeric" });
 const etTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+
+// A fighter's name, linked to their UFC fight history page.
+export const fighterName = (name) =>
+  isRealFighter(name) ? `<a class="f" href="${esc(fighterPath(name))}">${esc(name)}</a>` : `<span class="f">${esc(name)}</span>`;
 
 const t = (iso) => (iso ? `<time datetime="${esc(iso)}" data-local="time">${esc(etTime.format(new Date(iso)))} ET</time>` : "");
 
@@ -71,7 +76,7 @@ export function eventPage(event, env) {
   const bouts = event.bouts.length
     ? `<ul class="bouts">${event.bouts
         .map(
-          (b) => `<li class="bout"><div class="names"><span class="f">${esc(b.a)}</span><span class="vs">vs</span><span class="f">${esc(b.b)}</span></div><div class="meta">${esc(
+          (b) => `<li class="bout"><div class="names">${fighterName(b.a)}<span class="vs">vs</span>${fighterName(b.b)}</div><div class="meta">${esc(
             [b.weightClass, b.isTitle ? "Title fight" : "", b.result].filter(Boolean).join(" · "),
           )}</div></li>`,
         )
@@ -110,8 +115,12 @@ export function notFoundPage() {
   });
 }
 
-export function sitemap(events) {
-  const urls = ["/", "/nfl", "/college-football", "/about", "/contact", "/privacy", ...events.map((e) => `/ufc/${encodeURIComponent(e.id)}`)];
+export function sitemap(events, fighterSlugs = []) {
+  const urls = [
+    "/", "/nfl", "/college-football", "/about", "/contact", "/privacy",
+    ...events.map((e) => `/ufc/${encodeURIComponent(e.id)}`),
+    ...fighterSlugs.map((s) => `/ufc/fighter/${s}`),
+  ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${esc(SITE + u)}</loc></url>`).join("\n")}
