@@ -111,9 +111,9 @@ a.f:hover, a.f:focus-visible { text-decoration-color: var(--accent); }
 .seg-early { background: #132a1f; color: #a3e3bf; border-left: 4px solid #33b36b; }
 .seg-other { background: #1d2028; border-left: 4px solid var(--line); }
 /* Season and team pages */
-.tlink { color: inherit; text-decoration: none; }
-.tlink:hover, .team a:hover { text-decoration: underline; }
-.team a { color: inherit; text-decoration: none; }
+/* Team links: same look as fighter links, so they read as tappable. */
+a.tlink, .team a, .team-page .opp a { color: inherit; text-decoration: underline; text-decoration-color: rgba(154,163,178,.45); text-underline-offset: 3px; }
+a.tlink:hover, a.tlink:focus-visible, .team a:hover, .team a:focus-visible, .team-page .opp a:hover { text-decoration-color: var(--accent); }
 .season-link { max-width: 680px; margin: 0 auto; padding: 0 16px 8px; font-weight: 600; font-size: 15px; }
 .season-link a { text-decoration: none; }
 .season-page h1 { font-size: 22px; margin: 6px 0 10px; }

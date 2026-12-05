@@ -62,7 +62,7 @@ export async function mergedSeason(env, origin, league) {
 const t = (iso, tbd) =>
   tbd ? "TBD" : `<time datetime="${esc(iso)}" data-local="time">${esc(etTime.format(new Date(iso)))} ET</time>`;
 
-function teamLink(league, team, cls = "") {
+function teamLink(league, team, cls = "tlink") {
   const rank = team.rank ? `<span class="rank">${team.rank}</span>` : "";
   return `<a class="${cls}" href="${teamHref(league, team.slug || teamSlug(team.full))}">${rank}${esc(team.name)}</a>`;
 }
