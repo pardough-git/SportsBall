@@ -1,4 +1,5 @@
 import { groupGames, byDay, holidayName } from "/football-sort.js";
+import { LEAGUE_PATH } from "/team-slug.js";
 
 const league = document.body.dataset.league; // "nfl" or "cfb"
 const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -42,7 +43,11 @@ function teamRow(g, side) {
   if (g.state === "final") row.classList.add(t.winner ? "won" : "lost");
   const name = el("span", "tname");
   if (t.rank) name.append(el("span", "rank", String(t.rank)));
-  name.append(document.createTextNode(t.name));
+  if (t.slug) {
+    const a = el("a", "tlink", t.name);
+    a.href = `${LEAGUE_PATH[league]}/team/${t.slug}`;
+    name.append(a);
+  } else name.append(document.createTextNode(t.name));
   if (g.possession === side) name.append(el("span", "ball", "●"));
   row.append(name);
   if (t.record && g.state !== "live") row.append(el("span", "rec", t.record));

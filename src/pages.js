@@ -16,7 +16,8 @@ export const fighterName = (name) =>
 
 const t = (iso) => (iso ? `<time datetime="${esc(iso)}" data-local="time">${esc(etTime.format(new Date(iso)))} ET</time>` : "");
 
-export function layout({ title, description, canonical, body, jsonLd }) {
+export function layout({ title, description, canonical, body, jsonLd, active = "ufc" }) {
+  const tab = (key, href, label) => `<a${active === key ? ' class="active" aria-current="page"' : ""} href="${href}">${label}</a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -36,8 +37,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
 <header class="top">
   <a class="brand" href="/">Full<span>Slate</span></a>
   <nav class="sports" aria-label="Sports">
-    <a class="active" href="/">UFC</a>
-    <a href="/nfl">NFL</a><a href="/college-football">College FB</a>
+    ${tab("ufc", "/", "UFC")}${tab("nfl", "/nfl", "NFL")}${tab("cfb", "/college-football", "College FB")}
   </nav>
 </header>
 <main>${body}</main>
@@ -121,11 +121,12 @@ export function notFoundPage() {
   });
 }
 
-export function sitemap(events, fighterSlugs = []) {
+export function sitemap(events, fighterSlugs = [], extra = []) {
   const urls = [
-    "/", "/nfl", "/college-football", "/about", "/contact", "/privacy",
+    "/", "/nfl", "/college-football", "/nfl/2026", "/college-football/2026", "/about", "/contact", "/privacy",
     ...events.map((e) => `/ufc/${encodeURIComponent(e.id)}`),
     ...fighterSlugs.map((s) => `/ufc/fighter/${s}`),
+    ...extra,
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
