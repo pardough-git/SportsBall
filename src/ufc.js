@@ -6,11 +6,22 @@ const UPSTREAM = "https://api.ufcalendar.com/v1/events?org=ufc";
 
 export async function fetchUfcEvents(apiKey, fetchImpl = fetch) {
   const res = await fetchImpl(UPSTREAM, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+    headers: {
+      Authorization: `Bearer ${apiKey.trim()}`,
+      Accept: "application/json",
+      "User-Agent": "FullSlate/1.0 (+https://fullslate.live)",
+    },
   });
-  if (!res.ok) throw new Error(`UFCalendar responded ${res.status}`);
+  if (!res.ok) {
+    const text = (await res.text()).slice(0, 200);
+    throw new Error(`UFCalendar responded ${res.status}: ${text}`);
+  }
   const body = await res.json();
-  const list = Array.isArray(body?.data) ? body.data : body?.data?.events ?? [];
+  const list = Array.isArray(body) ? body
+    : Array.isArray(body?.data) ? body.data
+    : Array.isArray(body?.events) ? body.events
+    : Array.isArray(body?.data?.events) ? body.data.events
+    : [];
   return list.map(normalizeEvent).filter(Boolean);
 }
 
