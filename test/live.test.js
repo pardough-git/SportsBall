@@ -30,7 +30,7 @@ test("no storage means nothing live", async () => {
   assert.deepEqual({ ...live, boxing: false }, { nfl: false, cfb: false, nba: false, nhl: false, cbb: false, ufc: false, boxing: false });
 });
 
-test("header tabs go NFL, College FB, NBA, College BB, NHL, UFC, Boxing", () => {
+test("header tabs go NFL, NCAA FB, NBA, NCAA BB, NHL, UFC, Boxing", () => {
   const html = layout({ title: "t", description: "d", canonical: "https://fullslate.live/", body: "", active: "nfl" });
   const order = [...html.matchAll(/<a [^>]*data-sport="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(order, ["nfl", "cfb", "nba", "cbb", "nhl", "ufc", "boxing"]);
