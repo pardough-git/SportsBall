@@ -188,8 +188,12 @@ async function build() {
       const list = await getDay(d);
       fetched++;
       games = [];
-      for (const g of list) {
-        if (g.seasonType === 1 || seen.has(g.id)) continue; // skip exhibitions
+      for (const raw of list) {
+        if (raw.seasonType === 1 || seen.has(raw.id)) continue; // skip exhibitions
+        // A game in progress during the build is saved as not yet final, so a
+        // stale "live" score never sits in the file (the live feed or the next
+        // build fills it in).
+        const g = raw.state === "live" ? { ...raw, state: "upcoming" } : raw;
         const h = teams[g.home.id], a = teams[g.away.id];
         if (!h && !a) continue;
         const side = (t) => ({
