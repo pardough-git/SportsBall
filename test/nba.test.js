@@ -115,6 +115,8 @@ test("standings: conference order, games behind, streaks; Cup final and play-in 
   data.days[3].games[0] = { ...data.days[3].games[0], state: "final", home: { ...data.days[3].games[0].home, score: "120", winner: true }, away: { ...data.days[3].games[0].away, score: "100" } };
   assert.equal(countsInStandings(data.days[3].games[0]), false);
   assert.equal(countsInStandings(data.days[4].games[0]), false);
+  assert.equal(countsInStandings(data.days[2].games[0]), true); // Cup quarterfinals count
+  assert.equal(countsInStandings({ ...data.days[2].games[0], note: "NBA Cup Championship" }), false);
   const [east, west] = nbaStandings(data);
   assert.equal(east.conference, "East");
   assert.deepEqual(east.teams.map((r) => `${r.abbr} ${r.w}-${r.l} ${r.gb}`), ["DET 1-0 0", "NY 1-1 0.5", "BOS 0-1 1"]);

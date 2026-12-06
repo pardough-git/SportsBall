@@ -34,7 +34,7 @@ const TYPE_LABEL = { 3: "Playoffs", 5: "Play-In" };
 // Games that don't count in the standings: the NBA Cup final (the semis and
 // quarterfinals do count), the play-in and the playoffs, All-Star games.
 export const countsInStandings = (g) =>
-  !g.seasonType && isNbaTeam(g.home.abbr) && isNbaTeam(g.away.abbr) && !/cup.*(championship|final)/i.test(g.note ?? "");
+  !g.seasonType && isNbaTeam(g.home.abbr) && isNbaTeam(g.away.abbr) && !/cup\W*(championship|final\b)/i.test(g.note ?? "");
 
 function expandTeam(teams, t) {
   const info = teams[t.abbr];
@@ -242,7 +242,7 @@ export function seasonPage(data, today = etToday()) {
 <article class="season-page">
   <p class="crumbs"><a href="${NBA_PATH}">NBA Live Scores</a> · <a href="#standings">Standings</a> · <a href="#schedule">Schedule</a> · <a href="#teams">Teams</a></p>
   <h1>NBA ${NBA_SEASON} Season</h1>
-  ${cur ? `<p class="season-link"><a href="${dayPath(cur.date)}">${cur.date === today ? "Today's Games" : `Next Game Day: ${esc(dShort.format(asDate(cur.date)))}`} →</a></p>` : ""}
+  ${cur ? `<p class="seasonbar"><strong><a href="${dayPath(cur.date)}">${cur.date === today ? "Today's Games" : `Next Game Day: ${esc(dShort.format(asDate(cur.date)))}`} →</a></strong></p>` : ""}
   ${standingsHtml(data)}
   <h2 id="schedule">Every Game Day</h2>
   ${cal}
