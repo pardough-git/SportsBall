@@ -1,5 +1,5 @@
-// NFL, college football and the NBA from ESPN's free, unofficial scoreboard
-// feeds.
+// NFL, college football, the NBA and the NHL from ESPN's free, unofficial
+// scoreboard feeds.
 // No key needed. Visitors never call ESPN: a cron fetches into KV and the
 // pages read the cached JSON. Swap this module for a paid feed later.
 
@@ -33,9 +33,19 @@ export const LEAGUES = {
     daily: true,
     nextWeek: true,
   },
+  nhl: {
+    key: "nhl",
+    name: "NHL",
+    path: "/apis/site/v2/sports/hockey/nhl/scoreboard",
+    offset: 3,
+    // By day like the NBA, with the same 9 AM Eastern rollover and tomorrow
+    // kept as "next".
+    daily: true,
+    nextWeek: true,
+  },
 };
 
-// The NBA day a moment belongs to: the Eastern date, rolling over at 9 AM ET.
+// The NBA/NHL day a moment belongs to: the Eastern date, rolling over at 9 AM ET.
 const etYmd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 export const ROLLOVER_HOURS = 9;
 export const nbaDay = (now = Date.now()) => etYmd.format(new Date(now - ROLLOVER_HOURS * 3600e3));
@@ -50,8 +60,11 @@ const MIN = 60 * 1000;
 // or 6 hours after kickoff if the feed never says so.
 const HOT_BEFORE_MS = 20 * MIN;
 const HOT_AFTER_MS = 6 * 60 * MIN;
-export const LIVE_EVERY_MIN = 3; // refresh while any game is hot
-export const IDLE_EVERY_MIN = 30; // refresh otherwise
+// Four leagues share a 4-minute cycle, one minute each (offsets 0-3), so no
+// two ever fetch in the same run. The idle interval is a multiple of 4 so an
+// idle league's minutes never land on another league's live minutes.
+export const LIVE_EVERY_MIN = 4; // refresh while any game is hot
+export const IDLE_EVERY_MIN = 32; // refresh otherwise
 
 function state(raw) {
   const s = String(raw ?? "").toLowerCase();

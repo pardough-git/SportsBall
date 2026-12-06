@@ -5,6 +5,7 @@ import { CARD_OVERRIDES, VENUE_OVERRIDES } from "./overrides.js";
 import { runFootball, readLeague } from "./football.js";
 import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from "./seasons.js";
 import { nbaResponse, nbaSeason, nbaPaths } from "./nba.js";
+import { nhlResponse, nhlSeason, nhlPaths } from "./nhl.js";
 import { fighterResponse, fighterSlugs } from "./fighters.js";
 import { calendarResponse } from "./calendar-feed.js";
 import { affiliateLinks } from "./watch.js";
@@ -14,8 +15,8 @@ import { pastListResponse, pastEventResponse, pastSlugs, PAST_PATH } from "./ufc
 import { readBoxing, boxingApi, boxingEventResponse, boxerResponse, boxerSlugs, eventHref } from "./boxing.js";
 
 const UFC_CRON = "15 */8 * * *";
-// Live scores JSON per league (NBA shares the football plumbing).
-const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb", "/api/nba": "nba" };
+// Live scores JSON per league (NBA and NHL share the football plumbing).
+const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb", "/api/nba": "nba", "/api/nhl": "nhl" };
 
 const KV_KEY = "ufc:events";
 const CARDS_KEY = "ufc:cards";
@@ -229,7 +230,7 @@ export default {
           ...(await getStatus(env)),
           results: await env.SCHEDULE?.get(RESULTS_KEY, "json").then((r) => ({ updatedAt: r?.updatedAt ?? null, lastError: r?.lastError ?? null, events: Object.keys(r?.events ?? {}).length })).catch(() => null),
           football: Object.fromEntries(
-            await Promise.all(["nfl", "cfb", "nba"].map(async (l) => {
+            await Promise.all(["nfl", "cfb", "nba", "nhl"].map(async (l) => {
               const c = await env.SCHEDULE?.get(`${l}:games`, "json");
               return [l, { games: c?.games?.length ?? 0, updatedAt: c?.updatedAt ?? null, lastError: c?.lastError ?? null, lastErrorAt: c?.lastErrorAt ?? null }];
             })),
@@ -244,6 +245,8 @@ export default {
     if (season) return season;
     const nba = await nbaResponse(request, env, ctx);
     if (nba) return nba;
+    const nhl = await nhlResponse(request, env, ctx);
+    if (nhl) return nhl;
     const bm = url.pathname.match(/^\/boxing\/fighter\/([^/]+)\/?$/);
     if (bm) return boxerResponse(request, env, bm[1]);
     const be = url.pathname.match(/^\/boxing\/([^/]+)\/?$/);
@@ -284,6 +287,7 @@ export default {
         for (const slug of seasonSlugs(d)) football.push(teamHref(league, slug));
       }
       football.push(...nbaPaths(await nbaSeason(env, url.origin).catch(() => null)));
+      football.push(...nhlPaths(await nhlSeason(env, url.origin).catch(() => null)));
       return new Response(sitemap(events, fighters, football), {
         headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
       });

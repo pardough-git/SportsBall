@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NHL Scores Today &amp; Schedule: Live Games First | FullSlate</title>
+  <meta name="description" content="Live NHL games at the top, then today's and tomorrow's games with puck drop times in your time zone and where to watch. Final scores, standings and every team's schedule.">
+  <link rel="canonical" href="https://fullslate.live/nhl">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-league="nhl">
+  <header class="top">
+    <a class="brand" href="/" aria-label="FullSlate home"><img class="brand-mark" src="/favicon.svg" width="32" height="32" alt=""><span class="brand-text"><span class="brand-name">FullSlate</span><span class="brand-tag">Every game. Live first.</span></span></a>
+    <nav class="sports" aria-label="Sports">
+      <a href="/nfl" data-sport="nfl">NFL</a>
+      <a href="/college-football" data-sport="cfb">College FB</a>
+      <a href="/nba" data-sport="nba">NBA</a>
+      <a class="active" href="/nhl" aria-current="page" data-sport="nhl">NHL</a>
+      <a href="/" data-sport="ufc">UFC</a>
+      <a href="/boxing" data-sport="boxing">Boxing</a>
+    </nav>
+  </header>
+
+  <main id="app">
+    <div class="pagehead">
+      <h1>NHL <span id="week" class="weekno"></span></h1>
+    </div>
+    <p class="crumbs seasonbar"><a href="/nhl/2026-27">2026-27 Season</a> · <a href="/nhl/2026-27#standings">Standings</a> · <a href="/nhl/2026-27#schedule">Full Schedule</a></p>
+    <p class="status" id="status">Loading games…</p>
+    <section id="live" hidden>
+      <h2><span class="dot"></span>Live now</h2>
+      <div class="list"></div>
+    </section>
+    <section id="mine" class="mine" hidden>
+      <h2>★ Your Teams · Coming Up</h2>
+      <div class="list"></div>
+    </section>
+    <p class="tip" id="favtip" hidden>Tip: tap a team, then ☆ Favorite, to pin its games here. Its live games jump to the top.</p>
+    <section id="upcoming" hidden>
+      <h2>Upcoming</h2>
+      <div class="list"></div>
+    </section>
+    <section id="next" hidden>
+      <h2>Coming Up</h2>
+      <div class="list"></div>
+    </section>
+    <details id="final" class="past" hidden>
+      <summary>Final Scores</summary>
+      <div class="list"></div>
+    </details>
+    <p class="disclose">We may earn a commission if you sign up through streaming links. <a href="/privacy#affiliate-links">How This Works</a></p>
+  </main>
+
+  <p class="season-link"><a href="/nhl/2026-27">2026-27 Season: Every Game Day, Standings &amp; Team Schedules →</a></p>
+
+  <footer class="foot">
+    <p id="tz"></p>
+    <p id="updated"></p>
+    <p><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a></p>
+    <p class="small">FullSlate is independent and not affiliated with the NHL, ESPN or any league. Some links may earn us a commission.</p>
+  </footer>
+  <script type="module" src="/football.js"></script>
+</body>
+</html>
