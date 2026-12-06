@@ -19,6 +19,8 @@ export const STREAMS = {
   dazn: { name: "DAZN", url: "https://www.dazn.com/" },
   leaguepass: { name: "NBA League Pass", url: "https://www.nba.com/watch/league-pass-stream" },
   sportsnet: { name: "Sportsnet+", url: "https://www.sportsnet.ca/plus/" },
+  b1gplus: { name: "B1G+", url: "https://www.bigtenplus.com/" },
+  flo: { name: "FloCollege", url: "https://www.flocollege.com/" },
 };
 
 // Shown next to watch links (FTC disclosure). Links to /privacy#affiliate-links.
@@ -32,6 +34,9 @@ const RULES = [
   [/^fox \d+/i, null], // local Fox stations ("Fox 11 Plus")
   [/nba ?tv|league pass/i, "leaguepass"],
   [/fubo/i, "fubo"],
+  // College streams: Big Ten Plus (not the Big Ten Network) and FloSports.
+  [/b1g ?\+|big ten plus/i, "b1gplus"],
+  [/^flo/i, "flo"],
   [/^(cbs|cbssn|cbs sports)|paramount/i, "paramount"],
   [/nbc|peacock|usa net/i, "peacock"],
   [/prime/i, "prime"],

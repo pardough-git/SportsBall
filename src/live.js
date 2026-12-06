@@ -10,8 +10,8 @@ import { boxingPhase } from "../public/boxing-shared.js";
 const CACHE_SEC = 60;
 
 export async function liveSports(env, now = Date.now()) {
-  const [ufc, nfl, cfb, nba, nhl] = await Promise.all(
-    ["ufc:events", kvKey("nfl"), kvKey("cfb"), kvKey("nba"), kvKey("nhl")].map((k) => env.SCHEDULE?.get(k, "json").catch(() => null) ?? null),
+  const [ufc, nfl, cfb, nba, nhl, cbb] = await Promise.all(
+    ["ufc:events", kvKey("nfl"), kvKey("cfb"), kvKey("nba"), kvKey("nhl"), kvKey("cbb")].map((k) => env.SCHEDULE?.get(k, "json").catch(() => null) ?? null),
   );
   const games = (d) => (d?.games ?? []).some((g) => g.state === "live");
   return {
@@ -19,6 +19,7 @@ export async function liveSports(env, now = Date.now()) {
     cfb: games(cfb),
     nba: games(nba),
     nhl: games(nhl),
+    cbb: games(cbb),
     ufc: (ufc?.events ?? []).some((e) => phase(e, now) === "live"),
     boxing: BOXING_EVENTS.some((e) => boxingPhase(e, now) === "live"),
   };

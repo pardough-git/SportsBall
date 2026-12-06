@@ -7,7 +7,7 @@ const H = 3600 * 1000;
 const etTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const etDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }); // YYYY-MM-DD
 
-const LEAGUE_PATH = { nfl: "/nfl", cfb: "/college-football", nba: "/nba", nhl: "/nhl" };
+const LEAGUE_PATH = { nfl: "/nfl", cfb: "/college-football", nba: "/nba", nhl: "/nhl", cbb: "/college-basketball" };
 
 // 2026-12-06T18:00:00.000Z -> 20261206T180000Z
 const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -49,14 +49,14 @@ export function gameCalEvent(league, g) {
   const description = [
     g.note,
     g.tv ? `TV: ${g.tv}` : "",
-    g.timeTbd ? (league === "nba" ? "Tip-off time not announced yet." : league === "nhl" ? "Puck drop time not announced yet." : "Kickoff time not announced yet.") : "",
+    g.timeTbd ? (league === "nba" || league === "cbb" ? "Tip-off time not announced yet." : league === "nhl" ? "Puck drop time not announced yet." : "Kickoff time not announced yet.") : "",
     `Live scores: ${url}`,
   ].filter(Boolean).join("\n");
   return {
     uid: `${league}-${g.id}@fullslate.live`,
     title,
     start,
-    end: start + (league === "nba" || league === "nhl" ? 2.5 : 3.5) * H,
+    end: start + (league === "nba" || league === "nhl" ? 2.5 : league === "cbb" ? 2.25 : 3.5) * H,
     allDay: Boolean(g.timeTbd),
     description,
     location: g.venue ?? "",

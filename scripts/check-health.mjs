@@ -32,6 +32,13 @@ export function evaluate(s, now = Date.now()) {
     if (f.lastError && a(f.lastErrorAt) < 26 && a(f.lastErrorAt) <= a(f.updatedAt)) out.problems.push(`${label}: last refresh failed: ${f.lastError}`);
     out.notes.push(`${label}: ${f.games} games, updated ${fmt(a(f.updatedAt))}`);
   }
+  // College basketball: flag a failing live feed (e.g. a feed too big to parse
+  // on the free plan), but not a quiet day.
+  const c = s.football?.cbb;
+  if (c) {
+    if (c.lastError && a(c.lastErrorAt) < 26 && a(c.lastErrorAt) <= a(c.updatedAt)) out.problems.push(`College basketball: last refresh failed: ${c.lastError}`);
+    out.notes.push(`College basketball: ${c.games} games, updated ${fmt(a(c.updatedAt))}`);
+  }
   return out;
 }
 
@@ -47,7 +54,7 @@ async function main() {
   } catch (e) {
     problems.push(`/api/status unreachable: ${e.message}`);
   }
-  for (const path of ["/", "/nfl", "/college-football", "/sitemap.xml"]) {
+  for (const path of ["/", "/nfl", "/college-football", "/college-basketball", "/sitemap.xml"]) {
     try {
       const res = await get(path);
       if (!res.ok) problems.push(`${path} returned HTTP ${res.status}`);

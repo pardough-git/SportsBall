@@ -8,12 +8,12 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/ufc/*", "/nfl/*", "/college-football/*", "/nba/*", "/nhl/*", "/boxing/*", "/cal/*", "/sitemap.xml"]
+    "run_worker_first": ["/api/*", "/ufc/*", "/nfl/*", "/college-football/*", "/nba/*", "/college-basketball/*", "/nhl/*", "/boxing/*", "/cal/*", "/sitemap.xml"]
   },
   // "15 */8 * * *": UFC refresh every 8 hours (about 93 upstream calls a
   // month, under the free plan's 100). src/worker.js also enforces a cap.
-  // "* * * * *": NFL/college football/NBA/NHL from ESPN. Each run decides whether a
-  // league is due (every 4 min while games are on, every 32 min otherwise)
+  // "* * * * *": NFL/college football/NBA/college basketball/NHL from ESPN. Each run decides whether a
+  // league is due (every 5 min while games are on, every 40 min otherwise)
   // and only writes to KV when the scores changed. See src/football.js.
   "triggers": { "crons": ["15 */8 * * *", "* * * * *"] },
   "kv_namespaces": [

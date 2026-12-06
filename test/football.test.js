@@ -66,19 +66,19 @@ test("page order: live, then upcoming soonest first, then finals newest first", 
   assert.deepEqual(groupGames([ranked, g("x", "upcoming", 1)], { top25: true }).upcoming.map((x) => x.id), ["r"]);
 });
 
-test("refreshes every 4 min during games, every 32 min otherwise, never two leagues in one run", () => {
+test("refreshes every 5 min during games, every 40 min otherwise, never two leagues in one run", () => {
   const idle = { games: [{ state: "upcoming", startsAt: new Date(T0 + 5 * 3600e3).toISOString() }] };
   const hot = { games: [{ state: "live", startsAt: new Date(T0).toISOString() }] };
   const count = (league, cached) => {
     let n = 0;
-    for (let m = 0; m < 60; m++) if (isDue(league, cached, T0 + m * MIN)) n++;
+    for (let m = 0; m < 120; m++) if (isDue(league, cached, T0 + m * MIN)) n++;
     return n;
   };
-  assert.equal(count("nfl", idle), Math.ceil(60 / IDLE_EVERY_MIN));
-  assert.equal(count("nfl", hot), 60 / LIVE_EVERY_MIN);
+  assert.equal(count("nfl", idle), 120 / IDLE_EVERY_MIN);
+  assert.equal(count("nfl", hot), 120 / LIVE_EVERY_MIN);
   // Any mix of live and idle leagues: at most one is due in a given minute.
-  const leagues = ["nfl", "cfb", "nba", "nhl"];
-  for (let mask = 0; mask < 16; mask++) {
+  const leagues = ["nfl", "cfb", "nba", "nhl", "cbb"];
+  for (let mask = 0; mask < 32; mask++) {
     for (let m = 0; m < 600; m++) {
       const due = leagues.filter((l, i) => isDue(l, mask & (1 << i) ? hot : idle, T0 + m * MIN));
       assert.ok(due.length <= 1, `minute ${m}: ${due}`);
@@ -107,7 +107,7 @@ test("idle refreshes with no changes cost no KV writes", async () => {
   const kv = fakeKV();
   globalThis.fetch = async () => Response.json({ week: { number: 15 }, events: [espnEvent("1", new Date(T0 + 48 * 3600e3).toISOString(), "pre")] });
   for (let m = 0; m < 6 * 60; m++) await runFootball({ SCHEDULE: kv }, T0 + m * MIN);
-  assert.equal(kv.writes, 6); // first fill for each league (NFL, CFB, NBA, NHL), NBA and NHL tomorrow once
+  assert.equal(kv.writes, 8); // first fill for each league (NFL, CFB, NBA, NHL, CBB), then tomorrow once for NBA, NHL and CBB
 });
 
 test("an ESPN outage records the error once and keeps old scores", async () => {
@@ -119,7 +119,7 @@ test("an ESPN outage records the error once and keeps old scores", async () => {
   const nfl = JSON.parse(kv.m.get(kvKey("nfl")));
   assert.equal(nfl.games.length, 1);
   assert.match(nfl.lastError, /503/);
-  assert.ok(kv.writes <= 9, `writes: ${kv.writes}`); // three leagues
+  assert.ok(kv.writes <= 12, `writes: ${kv.writes}`); // five leagues
 });
 
 test("visitors never call ESPN once data is cached; an empty cache fills once", async () => {
@@ -202,9 +202,9 @@ test("NFL keeps next week's games, refreshed hourly and served with this week", 
   urls.length = 0;
   for (let i = 0; i < 10; i++) await readLeague(env, "nfl", T0);
   assert.equal(urls.length, 0);
-  // The hourly refresh runs at minute 5 and writes nothing when unchanged.
+  // The hourly refresh runs in the NFL's own minute (50) and writes nothing when unchanged.
   const writes = kv.writes;
-  const at5 = Math.floor(T0 / 3600e3) * 3600e3 + 5 * MIN;
+  const at5 = Math.floor(T0 / 3600e3) * 3600e3 + 50 * MIN;
   await runFootball(env, at5);
   assert.equal(urls.length, 1);
   assert.equal(kv.writes, writes);

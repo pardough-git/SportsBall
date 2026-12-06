@@ -6,8 +6,8 @@ import { tzFormat, tzFooterText, onTzChange, mountTzPicker, dayKeyIn, wallDate }
 import { gameCalEvent, calMenuHtml, calPath } from "/calendar.js";
 import { setTabLive } from "/live-tabs.js";
 
-const league = document.body.dataset.league; // "nfl", "cfb", "nba" or "nhl"
-const daily = league === "nba" || league === "nhl"; // games by day instead of by week
+const league = document.body.dataset.league; // "nfl", "cfb", "nba", "nhl" or "cbb"
+const daily = league === "nba" || league === "nhl" || league === "cbb"; // games by day instead of by week
 // Streamer for games on local TV only: out-of-market packages.
 const FALLBACK = { nba: "leaguepass", nhl: "espn" };
 const fmtDay = tzFormat({ weekday: "long", month: "short", day: "numeric" });
@@ -81,7 +81,10 @@ function gameCard(g, withDay = false) {
   const teams = el("div", "teams");
   teams.append(teamRow(g, "away"), teamRow(g, "home"));
   const side = el("div", "gstatus");
-  if (g.state === "upcoming" && g.detail && /postpon|cancel|delay/i.test(g.detail)) side.textContent = g.detail;
+  // College basketball games outside the live feed: no score until morning.
+  const pending = g.untracked && g.state === "upcoming" && Date.parse(g.startsAt) < Date.now();
+  if (pending) side.textContent = Date.now() - Date.parse(g.startsAt) < 3 * 3600e3 ? "Started" : "Score Pending";
+  else if (g.state === "upcoming" && g.detail && /postpon|cancel|delay/i.test(g.detail)) side.textContent = g.detail;
   else if (g.state === "cancelled") side.textContent = g.detail || "Postponed";
   else if (g.state === "upcoming") {
     const d = new Date(g.startsAt);
@@ -91,7 +94,7 @@ function gameCard(g, withDay = false) {
   else side.textContent = g.detail;
   c.append(teams, side);
   const meta = el("div", "gmeta");
-  const text = [g.note, g.state === "live" ? g.down : ""].filter(Boolean).join(" · ");
+  const text = [g.note, g.state === "live" ? g.down : "", pending ? "No live score for this game; the final is posted by morning" : ""].filter(Boolean).join(" · ");
   if (text) meta.append(text);
   if (g.state === "live" || g.state === "upcoming") {
     const w = watchHtml(g.tv, affiliates, FALLBACK[league] ? { fallback: FALLBACK[league] } : {});
@@ -100,7 +103,7 @@ function gameCard(g, withDay = false) {
       meta.insertAdjacentHTML("beforeend", w);
     }
   }
-  if (g.state === "upcoming" && Date.parse(g.startsAt) > Date.now() - 3 * 3600e3) {
+  if (g.state === "upcoming" && !pending && Date.parse(g.startsAt) > Date.now() - 3 * 3600e3) {
     meta.insertAdjacentHTML("beforeend", calMenuHtml(calPath.game(league, g.id), gameCalEvent(league, g), "Add to calendar"));
   }
   if (meta.childNodes.length) c.append(meta);
@@ -108,6 +111,9 @@ function gameCard(g, withDay = false) {
 }
 
 const top25Box = document.getElementById("top25");
+// College basketball: games outside the live feed (Top 25 and featured) are
+// shown only when this is ticked, or when a favorite team plays.
+const allBox = document.getElementById("alldi");
 let lastData = null;
 let favs = new Set();
 let affiliates = {};
@@ -118,7 +124,11 @@ function render(data) {
   favs = getFavs();
   const isFav = (slug) => Boolean(slug) && favs.has(`${league}:${slug}`);
   const top25 = Boolean(top25Box?.checked);
-  const sec = pageSections(data.games, data.next?.games, isFav, { top25, alwaysNext: daily });
+  const showAll = !allBox || allBox.checked;
+  const keep = (g) => showAll || !g.untracked || isFav(g.home?.slug) || isFav(g.away?.slug);
+  const games = (data.games ?? []).filter(keep);
+  const hidden = (data.games ?? []).length - games.length;
+  const sec = pageSections(games, data.next?.games?.filter(keep), isFav, { top25, alwaysNext: daily });
 
   const live = document.getElementById("live");
   live.querySelector(".list").replaceChildren(...sec.live.map((g) => gameCard(g)));
@@ -151,7 +161,8 @@ function render(data) {
   const status = document.getElementById("status");
   const none = !sec.live.length && !sec.mine.length && !sec.upcoming.length && !sec.final.length && !sec.next.length;
   status.hidden = !none;
-  if (none) status.textContent = data.error ? "Couldn't reach the score feed. Trying again shortly."
+  if (none) status.textContent = hidden ? `No Top 25 or featured games today. Tick All D-I Games to see the other ${hidden}.`
+    : data.error ? "Couldn't reach the score feed. Trying again shortly."
     : data.source === "none" ? "Schedule is loading for the first time. Check back in a minute." : daily ? "No games today." : "No games this week.";
 
   const showingNext = sec.showingNext;
@@ -178,6 +189,13 @@ async function load() {
   timer = setTimeout(load, live || !lastData?.games?.length ? 30_000 : 120_000);
 }
 
+if (allBox) {
+  allBox.checked = localStorage.getItem("fs-cbb-all") === "1";
+  allBox.addEventListener("change", () => {
+    localStorage.setItem("fs-cbb-all", allBox.checked ? "1" : "0");
+    if (lastData) render(lastData);
+  });
+}
 if (top25Box) {
   top25Box.checked = localStorage.getItem("fs-top25") === "1";
   top25Box.addEventListener("change", () => {
