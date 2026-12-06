@@ -1,0 +1,44 @@
+# Rebuilds the 2026-27 NHL season file (public/data/nhl/) from ESPN's public
+# scoreboard every morning and commits it to main when something changed.
+# The push triggers the usual Cloudflare deploy. Live scores for today and
+# tomorrow still come from the Worker's KV cache, which keeps last night's
+# games until 9 AM Eastern, so this run has until then to pick them up.
+# On pull requests that touch the builder, it builds and commits the file to
+# the pull request's branch, so the data can be checked before merging.
+name: NHL data
+on:
+  schedule:
+    - cron: "50 10 * * *" # daily, about 6:50 AM Eastern
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/build-nhl.mjs
+      - .github/workflows/nhl-data.yml
+permissions:
+  contents: write
+concurrency:
+  group: nhl-data-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-nhl.mjs
+      - run: node --test test/nhl.test.js
+      - name: Commit if changed
+        run: |
+          git add -A public/data/nhl
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "fullslate-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update NHL season data"
+          BRANCH="${{ github.head_ref || 'main' }}"
+          git pull --rebase origin "$BRANCH"
+          git push origin HEAD:"$BRANCH"

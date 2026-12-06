@@ -216,3 +216,8 @@ details.cal[open] > summary::before { content: "– "; }
 .dchip.done { opacity: .75; }
 .dchip.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 #schedule, #teams { scroll-margin-top: 110px; }
+/* NHL standings: each conference is division leaders plus the wild card race */
+.nhl-conf { display: flex; flex-direction: column; gap: 10px; }
+.nhl-conf .conf-head { margin: 4px 2px 0; font-size: 16px; }
+/* Six sport tabs: tighten the spacing so all of them fit on small phones. */
+@media (max-width: 400px) { .sports { gap: 12px; } }

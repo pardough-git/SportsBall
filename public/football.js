@@ -6,8 +6,10 @@ import { tzFormat, tzFooterText, onTzChange, mountTzPicker, dayKeyIn, wallDate }
 import { gameCalEvent, calMenuHtml, calPath } from "/calendar.js";
 import { setTabLive } from "/live-tabs.js";
 
-const league = document.body.dataset.league; // "nfl", "cfb" or "nba"
-const daily = league === "nba"; // games by day instead of by week
+const league = document.body.dataset.league; // "nfl", "cfb", "nba" or "nhl"
+const daily = league === "nba" || league === "nhl"; // games by day instead of by week
+// Streamer for games on local TV only: out-of-market packages.
+const FALLBACK = { nba: "leaguepass", nhl: "espn" };
 const fmtDay = tzFormat({ weekday: "long", month: "short", day: "numeric" });
 const fmtMonthDay = tzFormat({ month: "short", day: "numeric" });
 const fmtWeekday = tzFormat({ weekday: "long" });
@@ -41,7 +43,7 @@ function fillByDay(box, games) {
 
 const NFL_POST = ["", "Wild Card", "Divisional Round", "Conference Championships", "Pro Bowl", "Super Bowl"];
 const fmtHeadDay = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
-// NBA: "Sat, Dec 5" (the scoreboard's Eastern date).
+// NBA/NHL: "Sat, Dec 5" (the scoreboard's Eastern date).
 const dayName = (ymd) => (ymd ? fmtHeadDay.format(new Date(`${ymd}T12:00:00Z`)) : "");
 const weekName = (w, st) => (daily ? "" : !w ? "" : st === 3 ? (league === "nfl" && NFL_POST[w]) || "Postseason" : st === 1 ? `Preseason Week ${w}` : `Week ${w}`);
 
@@ -92,7 +94,7 @@ function gameCard(g, withDay = false) {
   const text = [g.note, g.state === "live" ? g.down : ""].filter(Boolean).join(" · ");
   if (text) meta.append(text);
   if (g.state === "live" || g.state === "upcoming") {
-    const w = watchHtml(g.tv, affiliates, daily ? { fallback: "leaguepass" } : {});
+    const w = watchHtml(g.tv, affiliates, FALLBACK[league] ? { fallback: FALLBACK[league] } : {});
     if (w) {
       if (text) meta.append(" · ");
       meta.insertAdjacentHTML("beforeend", w);

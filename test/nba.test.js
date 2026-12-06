@@ -62,11 +62,11 @@ test("the NBA refreshes on its own minutes, never in the same run as football", 
   let n = 0;
   for (let m = 0; m < 600; m++) {
     const t = t0 + m * MIN;
-    const due = ["nfl", "cfb", "nba"].filter((l) => isDue(l, hot, t));
+    const due = ["nfl", "cfb", "nba", "nhl"].filter((l) => isDue(l, hot, t));
     assert.ok(due.length <= 1, `minute ${m}: ${due}`);
     if (isDue("nba", hot, t)) n++;
   }
-  assert.equal(n, 200);
+  assert.equal(n, 150); // every 4 minutes
 });
 
 test("an NBA night of live games costs about 120 KV writes", async () => {

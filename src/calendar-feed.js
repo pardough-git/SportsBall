@@ -5,13 +5,18 @@
 //   /cal/nfl/<game-id>.ics           one game (also /cal/cfb/...)
 //   /cal/nfl/team/<slug>.ics         a team's whole season, subscribable
 //   /cal/nba/<game-id>.ics, /cal/nba/team/<slug>.ics   the same for the NBA
+//   /cal/nhl/<game-id>.ics, /cal/nhl/team/<slug>.ics   and the NHL
 import { ufcCalEvent, gameCalEvent, boxingCalEvent, icsCalendar } from "../public/calendar.js";
 import { readBoxing } from "./boxing.js";
 import { kvKey, nextKey } from "./football.js";
 import { mergedSeason, teamGames } from "./seasons.js";
 import { nbaSeason, nbaTeamGames } from "./nba.js";
+import { nhlSeason, nhlTeamGames } from "./nhl.js";
 
-const NAME = { nfl: "NFL", cfb: "College Football", nba: "NBA" };
+// Daily leagues: season loader and team games by slug (same file format).
+const DAILY = { nba: [nbaSeason, nbaTeamGames], nhl: [nhlSeason, nhlTeamGames] };
+
+const NAME = { nfl: "NFL", cfb: "College Football", nba: "NBA", nhl: "NHL" };
 
 function ics(body, filename, maxAge) {
   return new Response(body, {
@@ -31,8 +36,8 @@ async function findGame(env, origin, league, id) {
     const g = c?.games?.find((x) => String(x.id) === id);
     if (g) return g;
   }
-  if (league === "nba") {
-    const data = await nbaSeason(env, origin).catch(() => null);
+  if (DAILY[league]) {
+    const data = await DAILY[league][0](env, origin).catch(() => null);
     for (const d of data?.days ?? []) {
       const g = d.games.find((x) => String(x.id) === id);
       if (g) return g;
@@ -50,7 +55,7 @@ async function findGame(env, origin, league, id) {
 // Returns a Response for /cal/... paths, or null for other paths.
 export async function calendarResponse(request, env, ctx, readUfc) {
   const url = new URL(request.url);
-  const m = url.pathname.match(/^\/cal\/(ufc|boxing|nfl|cfb|nba)\/(team\/)?([^/]+)\.ics$/);
+  const m = url.pathname.match(/^\/cal\/(ufc|boxing|nfl|cfb|nba|nhl)\/(team\/)?([^/]+)\.ics$/);
   if (!m) return null;
   const [, league, team, rawId] = m;
   const id = decodeURIComponent(rawId);
@@ -77,8 +82,8 @@ export async function calendarResponse(request, env, ctx, readUfc) {
     return ev ? keep(ics(icsCalendar([ev], { name: e.title }), `${id}.ics`, 600)) : notFound();
   }
   if (team) {
-    const data = league === "nba" ? await nbaSeason(env, url.origin).catch(() => null) : await mergedSeason(env, url.origin, league).catch(() => null);
-    const games = data ? (league === "nba" ? nbaTeamGames(data, id) : teamGames(data, id)) : [];
+    const data = DAILY[league] ? await DAILY[league][0](env, url.origin).catch(() => null) : await mergedSeason(env, url.origin, league).catch(() => null);
+    const games = data ? (DAILY[league] ? DAILY[league][1](data, id) : teamGames(data, id)) : [];
     if (!games.length) return notFound();
     const name = games.at(-1).me.full;
     // teamGames() turns "home" into a flag; put the two teams back.

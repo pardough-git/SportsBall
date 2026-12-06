@@ -4,12 +4,13 @@ import { fighterPath, isRealFighter } from "../public/fighter-slug.js";
 import { groupBouts } from "../public/card-sections.js";
 import { ufcCalEvent, ufcIsAhead, calMenuHtml, calPath } from "../public/calendar.js";
 
-// Header tab order: football first (most searched), the NBA, then the fight
-// sports. Keep public/*.html headers in the same order.
+// Header tab order: football first (most searched), the NBA and NHL, then
+// the fight sports. Keep public/*.html headers in the same order.
 export const SPORT_TABS = [
   ["nfl", "/nfl", "NFL"],
   ["cfb", "/college-football", "College FB"],
   ["nba", "/nba", "NBA"],
+  ["nhl", "/nhl", "NHL"],
   ["ufc", "/", "UFC"],
   ["boxing", "/boxing", "Boxing"],
 ];
