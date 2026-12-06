@@ -8,9 +8,9 @@ import { ufcCalEvent, ufcIsAhead, calMenuHtml, calPath } from "../public/calenda
 // college tab next to its pro league), the NHL, then the fight sports. Keep public/*.html headers in the same order.
 export const SPORT_TABS = [
   ["nfl", "/nfl", "NFL"],
-  ["cfb", "/college-football", "College FB"],
+  ["cfb", "/college-football", "NCAA FB"],
   ["nba", "/nba", "NBA"],
-  ["cbb", "/college-basketball", "College BB"],
+  ["cbb", "/college-basketball", "NCAA BB"],
   ["nhl", "/nhl", "NHL"],
   ["ufc", "/", "UFC"],
   ["boxing", "/boxing", "Boxing"],
