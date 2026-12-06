@@ -15,7 +15,7 @@
 // titleNote is "vacant", "interim" or "" (full title).
 // status: "upcoming" (default) or "cancelled". Add result to a bout after it.
 
-export const CHECKED_AT = "2026-12-05";
+export const CHECKED_AT = "2026-12-06";
 
 export const BOXING_EVENTS = [
   {
@@ -31,7 +31,7 @@ export const BOXING_EVENTS = [
       { name: "Prime Video", key: "prime", ppv: true, note: "Also sold as pay-per-view on Prime Video." },
     ],
     bouts: [
-      { a: "David Benavidez", b: "Michal Cieslak", weightClass: "Cruiserweight", belts: ["WBA", "WBO", "WBC"], titleNote: "", rounds: 12 },
+      { a: "David Benavidez", b: "Michal Cieslak", weightClass: "Cruiserweight", belts: ["WBA", "WBO", "WBC"], titleNote: "", rounds: 12, result: "Benavidez won by TKO, round 3" },
       { a: "Vergil Ortiz Jr.", b: "Brian Mendoza", weightClass: "Middleweight", belts: [], rounds: 12 },
       { a: "Emiliano Vargas", b: "Omar Juarez", weightClass: "Junior welterweight", belts: [], rounds: 10 },
       { a: "Nikita Tszyu", b: "Roberto Valenzuela Jr.", weightClass: "Junior middleweight", belts: [], rounds: 8 },
@@ -40,6 +40,7 @@ export const BOXING_EVENTS = [
     sources: [
       "https://dknetwork.draftkings.com/2026/12/05/david-benavidez-vs-michal-cieslak-full-card-odds-start-time-how-to-watch/",
       "https://www.espn.com/boxing/story/_/id/12508267/boxing-schedule",
+      "https://www.aljazeera.com/sports/2026/12/6/david-benavidez-stops-michal-cieslak-to-win-wbc-cruiserweight-belt",
     ],
   },
   {
@@ -58,18 +59,23 @@ export const BOXING_EVENTS = [
     id: "fury-vs-joshua-2026-12-11",
     title: "Fury vs. Joshua",
     date: "2026-12-11",
-    startsAt: null,
+    startsAt: "2026-12-11T20:00:00Z",
+    mainCardAt: "2026-12-11T23:00:00Z",
     ringWalkAt: "2026-12-12T01:00:00Z",
     venue: "Principality Stadium, Cardiff, Wales",
-    watch: [{ name: "Netflix", key: "netflix", note: "Included with a Netflix subscription." }],
+    watch: [{ name: "Netflix", key: "netflix", note: "Included with a Netflix subscription. Prelims stream on Netflix's TikTok." }],
     bouts: [
       { a: "Tyson Fury", b: "Anthony Joshua", weightClass: "Heavyweight", belts: ["WBA"], titleNote: "vacant", rounds: 12 },
       { a: "Deontay Wilder", b: "Martin Bakole", weightClass: "Heavyweight", belts: [], rounds: 10 },
       { a: "Joe Cordina", b: "Mauricio Lara", weightClass: "Lightweight", belts: [] },
+      { a: "Moses Jolly", b: "Igor Adiel Macedo", belts: [] },
+      { a: "Da'Mazion Vanhouter", b: "Michael Essomba", belts: [] },
     ],
     sources: [
       "https://www.boxingscene.com/articles/tyson-fury-anthony-joshua-ring-walk-time-officially-confirmed-by-authorities",
       "https://dave.sport/boxing/fights/fury-vs-joshua/how-to-watch/",
+      "https://www.netflix.com/tudum/features/tyson-fury-anthony-joshua-live-on-netflix",
+      "https://www.boxingscene.com/articles/how-to-watch-tyson-fury-vs-anthony-joshua",
     ],
   },
   {
@@ -111,8 +117,12 @@ export const BOXING_EVENTS = [
       { a: "Devin Haney", b: "Liam Paro", weightClass: "Welterweight", belts: ["WBO", "IBF"], titleNote: "", rounds: 12 },
       { a: "Jesus Ramos Jr.", b: "Francis Hogan", weightClass: "Middleweight", belts: ["WBC"], titleNote: "interim", rounds: 12 },
       { a: "Brian Norman Jr.", b: "Abel Ramos", weightClass: "Welterweight", belts: [], rounds: 10 },
+      { a: "Tiger Johnson", b: "Julio Luna", weightClass: "Welterweight", belts: [], rounds: 10 },
     ],
-    sources: ["https://www.sportsgrid.com/boxing/article/devin-haney-liam-paro-welterweight-unification-official-for-dec-19-at-chase-center"],
+    sources: [
+      "https://www.sportsgrid.com/boxing/article/devin-haney-liam-paro-welterweight-unification-official-for-dec-19-at-chase-center",
+      "https://www.fightmag.com/haney-vs-paro-undercard-johnson-faces-luna-ramos-meets-hogan/",
+    ],
   },
   {
     id: "cacace-vs-ball-2026-12-19",
@@ -131,14 +141,24 @@ export const BOXING_EVENTS = [
     id: "paul-vs-doumbe-2026-12-24",
     title: "Paul vs. Doumbé",
     date: "2026-12-24",
-    startsAt: null,
-    venue: "Dubai, UAE",
-    watch: [],
+    startsAt: "2026-12-24T19:00:00Z",
+    mainCardAt: "2026-12-24T19:00:00Z",
+    venue: "Coca-Cola Arena, Dubai, UAE",
+    watch: [
+      { name: "Prime Video", key: "prime", ppv: true, note: "Pay-per-view." },
+      { name: "DAZN", key: "dazn", ppv: true, note: "Pay-per-view." },
+    ],
     bouts: [
       { a: "Jake Paul", b: "Cédric Doumbé", weightClass: "Cruiserweight", belts: [], rounds: 8 },
       { a: "Chantelle Cameron", b: "Mikaela Mayer", weightClass: "Women's junior middleweight", belts: ["WBO", "WBA", "WBC"], titleNote: "", rounds: 10 },
+      { a: "Alistair Overeem", b: "Jimi Manuwa", weightClass: "Heavyweight", belts: [] },
+      { a: "Jahmal Harvey", b: "Craig Morgan", weightClass: "Lightweight", belts: [] },
     ],
-    sources: ["https://www.espn.com/boxing/story/_/id/12508267/boxing-schedule"],
+    sources: [
+      "https://www.espn.com/boxing/story/_/id/12508267/boxing-schedule",
+      "https://bleacherreport.com/articles/25541209-jake-paul-vs-cedric-doumbe-live-stream-tv-schedule-start-time-set-christmas-eve-boxing-fight",
+      "https://www.boxingscene.com/articles/jake-pauls-return-will-be-streamed-by-prime-video-and-dazn",
+    ],
   },
   {
     id: "serrano-vs-falzon-2027-01-09",
