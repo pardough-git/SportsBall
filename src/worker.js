@@ -243,7 +243,16 @@ export default {
           football: Object.fromEntries(
             await Promise.all(["nfl", "cfb", "nba", "nhl", "cbb"].map(async (l) => {
               const c = await env.SCHEDULE?.get(`${l}:games`, "json");
-              return [l, { games: c?.games?.length ?? 0, updatedAt: c?.updatedAt ?? null, lastError: c?.lastError ?? null, lastErrorAt: c?.lastErrorAt ?? null }];
+              // Games whose stored state is clearly behind the clock: still
+              // "upcoming" 45 min after kickoff, or "live" 8 hours after it.
+              // The feed is only written when games change, so updatedAt alone
+              // can be days old on a quiet week; this is the real staleness signal.
+              const now = Date.now();
+              const overdue = (c?.games ?? []).filter((g) => {
+                const t = Date.parse(g.startsAt);
+                return (g.state === "upcoming" && !g.timeTbd && now - t > 45 * 60e3) || (g.state === "live" && now - t > 8 * 3600e3);
+              }).length;
+              return [l, { games: c?.games?.length ?? 0, updatedAt: c?.updatedAt ?? null, overdue, lastError: c?.lastError ?? null, lastErrorAt: c?.lastErrorAt ?? null }];
             })),
           ),
         },
