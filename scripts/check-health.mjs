@@ -28,7 +28,11 @@ export function evaluate(s, now = Date.now()) {
   for (const [k, label] of [["nfl", "NFL"], ["cfb", "College football"]]) {
     const f = s.football?.[k];
     if (!f) { out.problems.push(`${label}: missing from status`); continue; }
-    if (a(f.updatedAt) > 26) out.problems.push(`${label}: games last updated ${fmt(a(f.updatedAt))}`);
+    // updatedAt only moves when a game changes, so a quiet stretch (e.g.
+    // NFL from Friday to Sunday) is normal. Stale means games that should
+    // have kicked off or finished by now still show the old state.
+    if (f.overdue > 0) out.problems.push(`${label}: ${f.overdue} game(s) not updated after kickoff (games last changed ${fmt(a(f.updatedAt))})`);
+    if (!f.updatedAt) out.problems.push(`${label}: no games cached yet`);
     if (f.lastError && a(f.lastErrorAt) < 26 && a(f.lastErrorAt) <= a(f.updatedAt)) out.problems.push(`${label}: last refresh failed: ${f.lastError}`);
     out.notes.push(`${label}: ${f.games} games, updated ${fmt(a(f.updatedAt))}`);
   }
