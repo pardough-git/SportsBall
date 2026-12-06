@@ -17,14 +17,18 @@ export const STREAMS = {
   cw: { name: "The CW app", url: "https://www.cwtv.com/" },
   fubo: { name: "Fubo", url: "https://www.fubo.tv/" },
   dazn: { name: "DAZN", url: "https://www.dazn.com/" },
+  leaguepass: { name: "NBA League Pass", url: "https://www.nba.com/watch/league-pass-stream" },
 };
 
 // Shown next to watch links (FTC disclosure). Links to /privacy#affiliate-links.
 export const DISCLOSURE_HTML =
   'We may earn a commission if you sign up through streaming links. <a href="/privacy#affiliate-links">How This Works</a>';
 
-// First match wins for each network name.
+// First match wins for each network name. A null key means "no streaming
+// link" (regional channels that would otherwise match a national rule).
 const RULES = [
+  [/^nbcs[ -]|nbc sports (bay|boston|phila|chicago|calif|wash)/i, null],
+  [/nba ?tv|league pass/i, "leaguepass"],
   [/fubo/i, "fubo"],
   [/^(cbs|cbssn|cbs sports)|paramount/i, "paramount"],
   [/nbc|peacock|usa net/i, "peacock"],
@@ -44,7 +48,7 @@ export function streamsFor(tv) {
   const out = [];
   for (const net of String(tv ?? "").split(/\s*,\s*/).filter(Boolean)) {
     const hit = RULES.find(([re]) => re.test(net));
-    if (hit && !out.includes(hit[1])) out.push(hit[1]);
+    if (hit?.[1] && !out.includes(hit[1])) out.push(hit[1]);
   }
   return out;
 }
@@ -62,10 +66,15 @@ const escHtml = (s) =>
 
 // "CBS · Paramount+" with the streaming service linked. When the network is
 // itself the streamer ("Prime Video"), just the link. "" when no TV info.
-export function watchHtml(tv, affiliates = {}) {
-  if (!tv) return "";
-  const links = streamsFor(tv).map((k) => streamLink(k, affiliates)).filter(Boolean);
+// fallback: a stream key to link when no listed network has a streamer
+// (NBA games on local TV only get NBA League Pass).
+export function watchHtml(tv, affiliates = {}, { fallback } = {}) {
+  if (!tv && !fallback) return "";
+  let keys = streamsFor(tv);
+  if (!keys.length && fallback) keys = [fallback];
+  const links = keys.map((k) => streamLink(k, affiliates)).filter(Boolean);
   const a = (l) => `<a class="stream" href="${escHtml(l.url)}" target="_blank" rel="${l.affiliate ? "sponsored " : ""}noopener">${escHtml(l.name)}</a>`;
+  if (!tv) return links.length ? `<span class="watch-line">${links.map(a).join(" · ")}</span>` : "";
   const same = links.length === 1 && links[0].name.toLowerCase() === String(tv).trim().toLowerCase();
   const parts = same ? [a(links[0])] : [`<span class="tv">${escHtml(tv)}</span>`, ...links.map(a)];
   return `<span class="watch-line">${parts.join(" · ")}</span>`;

@@ -1,4 +1,5 @@
-// NFL and college football from ESPN's free, unofficial scoreboard feeds.
+// NFL, college football and the NBA from ESPN's free, unofficial scoreboard
+// feeds.
 // No key needed. Visitors never call ESPN: a cron fetches into KV and the
 // pages read the cached JSON. Swap this module for a paid feed later.
 
@@ -20,7 +21,26 @@ export const LEAGUES = {
     path: "/apis/site/v2/sports/football/college-football/scoreboard?groups=80&limit=300",
     offset: 1,
   },
+  nba: {
+    key: "nba",
+    name: "NBA",
+    path: "/apis/site/v2/sports/basketball/nba/scoreboard",
+    offset: 2,
+    // Games are by day, not by week: "today" is the Eastern date until 9 AM,
+    // so last night's scores stay up through the morning (and the daily season
+    // file, built around 6 AM ET, has them by the time they roll off). Tomorrow's games
+    // are kept as "next" (refreshed hourly, like the NFL's next week).
+    daily: true,
+    nextWeek: true,
+  },
 };
+
+// The NBA day a moment belongs to: the Eastern date, rolling over at 9 AM ET.
+const etYmd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+export const ROLLOVER_HOURS = 9;
+export const nbaDay = (now = Date.now()) => etYmd.format(new Date(now - ROLLOVER_HOURS * 3600e3));
+export const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const compact = (ymd) => ymd.replace(/-/g, "");
 
 export const kvKey = (league) => `${league}:games`;
 export const nextKey = (league) => `${league}:next`;
@@ -143,14 +163,15 @@ export function isDue(league, cached, now = Date.now()) {
 // Only the games list decides whether KV needs a write, so idle refreshes
 // that change nothing cost no writes.
 const sameGames = (a, b) => JSON.stringify(a?.games ?? null) === JSON.stringify(b?.games ?? null)
-  && a?.week === b?.week;
+  && a?.week === b?.week && a?.day === b?.day;
 
 export async function refreshLeague(env, league, now = Date.now(), force = false) {
   if (!env.SCHEDULE) return null;
   const cached = await env.SCHEDULE.get(kvKey(league), "json");
   if (!force && !isDue(league, cached, now)) return null;
   try {
-    const fresh = await fetchScoreboard(league);
+    const day = LEAGUES[league].daily ? nbaDay(now) : undefined;
+    const fresh = { ...(await fetchScoreboard(league, day ? `dates=${compact(day)}` : "")), ...(day ? { day } : {}) };
     if (cached && sameGames(cached, fresh) && !cached.lastError) return { wrote: false, ...cached };
     const payload = { ...fresh, league, source: "espn", updatedAt: new Date(now).toISOString(), lastError: null };
     await env.SCHEDULE.put(kvKey(league), JSON.stringify(payload));
@@ -170,7 +191,9 @@ export async function refreshLeague(env, league, now = Date.now(), force = false
 }
 
 // Which week comes after this one. ESPN season types: 1 pre, 2 regular, 3 post.
-export function weekAfter({ week, seasonType }) {
+// For a daily league (NBA) it is the next day: { day: "2026-12-06" }.
+export function weekAfter({ week, seasonType, day } = {}) {
+  if (day) return { day: addDays(day, 1) };
   if (!week || !seasonType) return null;
   let st = seasonType, wk = week + 1;
   if (st === 1 && wk > 4) { st = 2; wk = 1; }
@@ -181,6 +204,7 @@ export function weekAfter({ week, seasonType }) {
 
 export function nextWeekQuery(cur) {
   const n = weekAfter(cur ?? {});
+  if (n?.day) return `dates=${compact(n.day)}`;
   return n ? `${cur.season ? `dates=${cur.season}&` : ""}seasontype=${n.seasonType}&week=${n.week}` : null;
 }
 
@@ -242,7 +266,7 @@ export async function readLeague(env, league, now = Date.now()) {
   if (LEAGUES[league]?.nextWeek && env.SCHEDULE && cached?.games) {
     const want = weekAfter(cached);
     next = await env.SCHEDULE.get(nextKey(league), "json");
-    const matches = (n) => want && n && n.week === want.week && n.seasonType === want.seasonType;
+    const matches = (n) => want && n && (want.day ? n.day === want.day : n.week === want.week && n.seasonType === want.seasonType);
     if (want && !matches(next)) next = (await firstFill(env, league, now, "fillnext")) ?? next;
     if (!matches(next)) next = null; // e.g. ESPN rolled over and the hourly refresh hasn't caught up
   }
@@ -255,6 +279,7 @@ export async function readLeague(env, league, now = Date.now()) {
     games: cached?.games ?? [],
     live: isHot(cached?.games ?? [], now),
     error: cached?.games ? null : cached?.lastError ?? null,
-    next: next?.games?.length ? { week: next.week, seasonType: next.seasonType, games: next.games } : null,
+    day: cached?.day ?? null,
+    next: next?.games?.length ? { week: next.week, seasonType: next.seasonType, day: next.day ?? null, games: next.games } : null,
   };
 }

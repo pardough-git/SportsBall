@@ -56,12 +56,14 @@ export function pickFavorites(games, isFav) {
 // The whole page's order, in one place: live games first (favorite teams'
 // live games leading), then favorites' upcoming games, then the rest of the
 // upcoming games, next week once this week is done, and finished games last.
-export function pageSections(games, nextGames, isFav, { top25 = false } = {}) {
+// alwaysNext: show the next set of games even while today's are still on
+// (the NBA plays daily, so tomorrow's slate is always useful).
+export function pageSections(games, nextGames, isFav, { top25 = false, alwaysNext = false } = {}) {
   const picked = pickFavorites(games, isFav);
   const groups = groupGames(picked.rest, { top25 });
   const live = [...picked.mine.filter((g) => g.state === "live"), ...groups.live];
   const weekLeft = live.length || groups.upcoming.length || picked.mine.some((g) => g.state !== "final");
-  const nextPicked = weekLeft ? { mine: [], rest: [] } : pickFavorites(nextGames ?? [], isFav);
+  const nextPicked = weekLeft && !alwaysNext ? { mine: [], rest: [] } : pickFavorites(nextGames ?? [], isFav);
   const next = groupGames(nextPicked.rest, { top25 }).upcoming;
   const mine = [...picked.mine.filter((g) => g.state !== "final" && g.state !== "live"), ...nextPicked.mine.filter((g) => g.state !== "final")];
   const final = [...groups.final, ...picked.mine.filter((g) => g.state === "final")].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));

@@ -5,7 +5,8 @@ import { watchHtml } from "/watch-links.js";
 import { tzFormat, tzFooterText, onTzChange, mountTzPicker, dayKeyIn, wallDate } from "/tz.js";
 import { gameCalEvent, calMenuHtml, calPath } from "/calendar.js";
 
-const league = document.body.dataset.league; // "nfl" or "cfb"
+const league = document.body.dataset.league; // "nfl", "cfb" or "nba"
+const daily = league === "nba"; // games by day instead of by week
 const fmtDay = tzFormat({ weekday: "long", month: "short", day: "numeric" });
 const fmtMonthDay = tzFormat({ month: "short", day: "numeric" });
 const fmtWeekday = tzFormat({ weekday: "long" });
@@ -38,7 +39,10 @@ function fillByDay(box, games) {
 }
 
 const NFL_POST = ["", "Wild Card", "Divisional Round", "Conference Championships", "Pro Bowl", "Super Bowl"];
-const weekName = (w, st) => (!w ? "" : st === 3 ? (league === "nfl" && NFL_POST[w]) || "Postseason" : st === 1 ? `Preseason Week ${w}` : `Week ${w}`);
+const fmtHeadDay = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+// NBA: "Sat, Dec 5" (the scoreboard's Eastern date).
+const dayName = (ymd) => (ymd ? fmtHeadDay.format(new Date(`${ymd}T12:00:00Z`)) : "");
+const weekName = (w, st) => (daily ? "" : !w ? "" : st === 3 ? (league === "nfl" && NFL_POST[w]) || "Postseason" : st === 1 ? `Preseason Week ${w}` : `Week ${w}`);
 
 function teamRow(g, side) {
   const t = g[side];
@@ -87,7 +91,7 @@ function gameCard(g, withDay = false) {
   const text = [g.note, g.state === "live" ? g.down : ""].filter(Boolean).join(" · ");
   if (text) meta.append(text);
   if (g.state === "live" || g.state === "upcoming") {
-    const w = watchHtml(g.tv, affiliates);
+    const w = watchHtml(g.tv, affiliates, daily ? { fallback: "leaguepass" } : {});
     if (w) {
       if (text) meta.append(" · ");
       meta.insertAdjacentHTML("beforeend", w);
@@ -111,7 +115,7 @@ function render(data) {
   favs = getFavs();
   const isFav = (slug) => Boolean(slug) && favs.has(`${league}:${slug}`);
   const top25 = Boolean(top25Box?.checked);
-  const sec = pageSections(data.games, data.next?.games, isFav, { top25 });
+  const sec = pageSections(data.games, data.next?.games, isFav, { top25, alwaysNext: daily });
 
   const live = document.getElementById("live");
   live.querySelector(".list").replaceChildren(...sec.live.map((g) => gameCard(g)));
@@ -137,17 +141,17 @@ function render(data) {
 
   const past = document.getElementById("final");
   fillByDay(past.querySelector(".list"), sec.final);
-  past.querySelector("summary").textContent = `${sec.next.length ? `${weekName(data.week, data.seasonType)} Final` : "Final"} Scores (${sec.final.length})`;
+  past.querySelector("summary").textContent = `${sec.next.length && !daily ? `${weekName(data.week, data.seasonType)} Final` : "Final"} Scores (${sec.final.length})`;
   past.hidden = sec.final.length === 0;
 
   const status = document.getElementById("status");
   const none = !sec.live.length && !sec.mine.length && !sec.upcoming.length && !sec.final.length && !sec.next.length;
   status.hidden = !none;
   if (none) status.textContent = data.error ? "Couldn't reach the score feed. Trying again shortly."
-    : data.source === "none" ? "Schedule is loading for the first time. Check back in a minute." : "No games this week.";
+    : data.source === "none" ? "Schedule is loading for the first time. Check back in a minute." : daily ? "No games today." : "No games this week.";
 
   const showingNext = sec.showingNext;
-  document.getElementById("week").textContent = showingNext ? weekName(data.next.week, data.next.seasonType) : weekName(data.week, data.seasonType);
+  document.getElementById("week").textContent = daily ? dayName(data.day) : showingNext ? weekName(data.next.week, data.next.seasonType) : weekName(data.week, data.seasonType);
   document.getElementById("tz").textContent = tzFooterText();
   document.getElementById("updated").textContent = data.updatedAt
     ? `Scores updated ${fmtTime.format(new Date(data.updatedAt))}${data.live ? " · refreshing every few minutes" : ""}`
