@@ -11,6 +11,7 @@
 // never call ESPN. The live page (/college-basketball) is
 // public/college-basketball.html, which reads /api/cbb.
 import { layout, esc, SITE, favButton } from "./pages.js";
+import { gameDaySections } from "./game-days.js";
 import { affiliateLinks } from "./watch.js";
 import { watchHtml, DISCLOSURE_HTML } from "../public/watch-links.js";
 import { calPath, subscribeMenuHtml } from "../public/calendar.js";
@@ -29,7 +30,6 @@ const DATA = `/data/cbb/${CBB_SEASON}`;
 const etTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const dLong = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
 const dShort = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
-const dMonth = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 const dChip = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", day: "numeric" });
 const asDate = (ymd) => new Date(`${ymd}T12:00:00Z`);
 const H = 3600e3;
@@ -176,7 +176,7 @@ export function dayPage(index, day, games, aff = {}, today = etToday(), now = Da
   <nav class="weeks" aria-label="Game days">${prev ? `<a class="wk" href="${dayPath(prev.date)}" aria-label="Previous game day">←</a>` : ""}${chips}${next ? `<a class="wk" href="${dayPath(next.date)}" aria-label="Next game day">→</a>` : ""}</nav>
   ${top.length ? `<h2>Top 25 Games (${top.length})</h2><div data-et-day>${top.map((g) => gameRow(g, aff, now)).join("")}</div>` : ""}
   ${rest.length ? `<h2>${top.length ? "All Other Division I Games" : "Division I Games"} (${rest.length})</h2><div data-et-day>${rest.map((g) => gameRow(g, aff, now)).join("")}</div>` : ""}
-  <p class="small note">Dates are Eastern. Times switch to the time zone picked at the top right. Ranks are the AP Top 25.${pending ? " Live scores cover Top 25 and featured games; every other final score is added by the next morning." : ""} <a href="${seasonPath()}#schedule">Every Game Day →</a> Source: ESPN.</p>
+  <p class="small note">Dates are Eastern. Times switch to the time zone picked at the top right. Ranks are the AP Top 25.${pending ? " Live scores cover Top 25 and featured games; every other final score is added by the next morning." : ""} <a href="${seasonPath()}#schedule">Full Schedule →</a> Source: ESPN.</p>
   ${sorted.some((g) => g.state !== "final" && g.state !== "cancelled") ? `<p class="disclose">${DISCLOSURE_HTML}</p>` : ""}
 </article>`;
   return layout({ title, description, canonical: `${SITE}${dayPath(day)}`, body, active: "cbb" });
@@ -216,20 +216,10 @@ function standingsTable(index, conf, ap) {
 
 export function seasonPage(index, today = etToday()) {
   const cur = currentDay(index, today);
-  const months = [];
-  for (const d of index.days) {
-    const m = d.date.slice(0, 7);
-    if (months.at(-1)?.m !== m) months.push({ m, days: [] });
-    months.at(-1).days.push(d);
-  }
-  const cal = months
-    .map(({ m, days }) => `<section class="month"><h3>${esc(dMonth.format(asDate(`${m}-15`)))}</h3><div class="daygrid">${days
-      .map((d) => {
-        const cls = ["dchip", d.date === today ? "today" : "", d.date < today ? "done" : ""].filter(Boolean).join(" ");
-        return `<a class="${cls}" href="${dayPath(d.date)}"><span class="dd">${esc(dShort.format(asDate(d.date)).replace(/, /, " · "))}</span><span class="dn">${d.n} game${d.n === 1 ? "" : "s"}${d.top ? ` · ${d.top} Top 25` : ""}</span></a>`;
-      })
-      .join("")}</div></section>`)
-    .join("");
+  const sched = gameDaySections(index.days, today, (d) => {
+    const cls = ["dchip", d.date === today ? "today" : "", d.date < today ? "done" : ""].filter(Boolean).join(" ");
+    return `<a class="${cls}" href="${dayPath(d.date)}"><span class="dd">${esc(dShort.format(asDate(d.date)).replace(/, /, " · "))}</span><span class="dn">${d.n} game${d.n === 1 ? "" : "s"}${d.top ? ` · ${d.top} Top 25` : ""}</span></a>`;
+  });
   const polls = (index.polls ?? []).filter((p) => p.ranks?.length);
   const pollsHtml = polls.length
     ? polls.map((p, i) => pollHtml(index, p, { open: i === 0 })).join("")
@@ -245,15 +235,16 @@ export function seasonPage(index, today = etToday()) {
   const description = `The ${CBB_SEASON} men's college basketball season: the AP Top 25 and Coaches Poll, standings for all ${index.conferences.length} Division I conferences, every game day's schedule and scores (${total} games) and all ${Object.keys(index.teams).length} team schedules.`;
   const body = `
 <article class="season-page">
-  <p class="crumbs"><a href="${CBB_PATH}">College Basketball Live Scores</a> · <a href="#rankings">Rankings</a> · <a href="#conferences">Standings</a> · <a href="#schedule">Schedule</a></p>
+  <p class="crumbs"><a href="${CBB_PATH}">College Basketball Live Scores</a> · <a href="#rankings">Rankings</a> · <a href="#conferences">Standings</a> · <a href="#schedule">Upcoming</a>${sched.past ? ` · <a href="#past">Past Games</a>` : ""}</p>
   <h1>Men's College Basketball ${CBB_SEASON}</h1>
   ${cur ? `<p class="seasonbar"><strong><a href="${dayPath(cur.date)}">${cur.date === today ? "Today's Games" : `Next Game Day: ${esc(dShort.format(asDate(cur.date)))}`} →</a></strong></p>` : ""}
   <h2 id="rankings">Rankings</h2>
   <div class="standings-grid nba-grid">${pollsHtml}</div>
   <h2 id="conferences">Conference Standings</h2>
   <div class="daygrid confgrid">${confs}</div>
-  <h2 id="schedule">Every Game Day</h2>
-  ${cal}
+  <h2 id="schedule">Upcoming Game Days</h2>
+  ${sched.upcoming}
+  ${sched.past ? `<h2 id="past">Past Game Days</h2>\n  ${sched.past}` : ""}
   <p class="small note">NCAA Division I men's basketball: regular season, conference tournaments and the NCAA Tournament (games appear once they are scheduled). Rankings and standings update every morning. Source: ESPN.</p>
 </article>`;
   return layout({ title, description, canonical: `${SITE}${seasonPath()}`, body, active: "cbb" });
@@ -395,7 +386,7 @@ export async function cbbResponse(request, env, ctx, now = Date.now()) {
   }
   const [season, ymd] = rest.split("/");
   if (season !== CBB_SEASON || !index) return html(missingPage(`${season} season not available`), 404);
-  if (!ymd) return html(seasonPage(index, today));
+  if (!ymd) return html(seasonPage(index, nbaDay(now)));
   if (index.days.some((d) => d.date === ymd)) {
     const file = await loadDay(env, url.origin, ymd);
     if (!file) return html(missingPage("No games on that date"), 404);
