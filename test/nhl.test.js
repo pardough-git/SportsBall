@@ -156,6 +156,8 @@ test("NHL watch links: ESPN+ for local TV, TNT to HBO Max, Sportsnet in Canada",
   assert.deepEqual(streamsFor("SN, TVAS"), ["sportsnet"]);
   assert.deepEqual(streamsFor("SNY"), []);
   assert.deepEqual(streamsFor("NBC Sports BA, MSG"), []);
+  assert.deepEqual(streamsFor("NBC Sports Phil, Fox 11 Plus"), []);
+  assert.deepEqual(streamsFor("ESPN+, Hulu, Disney+"), ["espn"]);
   assert.match(watchHtml("NESN", {}, { fallback: "espn" }), /espn\.com/);
   assert.match(watchHtml("SN", { sportsnet: "https://aff.example/sn" }), /href="https:\/\/aff\.example\/sn"[^>]*rel="sponsored/);
 });

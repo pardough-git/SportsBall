@@ -28,7 +28,8 @@ export const DISCLOSURE_HTML =
 // First match wins for each network name. A null key means "no streaming
 // link" (regional channels that would otherwise match a national rule).
 const RULES = [
-  [/^nbcs[ -]|nbc sports (ba\b|bay|boston|phila|chicago|calif|wash)/i, null],
+  [/^nbcs[ -]|nbc sports (ba\b|bay|boston|phil|chicago|calif|wash)/i, null],
+  [/^fox \d+/i, null], // local Fox stations ("Fox 11 Plus")
   [/nba ?tv|league pass/i, "leaguepass"],
   [/fubo/i, "fubo"],
   [/^(cbs|cbssn|cbs sports)|paramount/i, "paramount"],
@@ -36,7 +37,7 @@ const RULES = [
   [/prime/i, "prime"],
   [/netflix/i, "netflix"],
   [/youtube/i, "youtube"],
-  [/espn|abc|sec ?n|acc ?n|longhorn/i, "espn"],
+  [/espn|abc|sec ?n|acc ?n|longhorn|disney\+|hulu/i, "espn"],
   [/fox|fs1|fs2|big ten|btn/i, "foxone"],
   [/nfl ?net|nfl\+/i, "nflplus"],
   [/tnt|trutv|tbs|hbo|^max$/i, "hbomax"],
