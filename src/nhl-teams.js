@@ -7,7 +7,7 @@ export const NHL_DIVISIONS = {
     Metropolitan: ["CAR", "CBJ", "NJ", "NYI", "NYR", "PHI", "PIT", "WSH"],
   },
   West: {
-    Central: ["CHI", "COL", "DAL", "MIN", "NSH", "STL", "UTAH", "WPG"],
+    Central: ["CHI", "COL", "DAL", "MIN", "NSH", "STL", "UTA", "WPG"],
     Pacific: ["ANA", "CGY", "EDM", "LA", "SEA", "SJ", "VAN", "VGK"],
   },
 };
