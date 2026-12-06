@@ -6,6 +6,7 @@ import { runFootball, readLeague } from "./football.js";
 import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from "./seasons.js";
 import { nbaResponse, nbaSeason, nbaPaths } from "./nba.js";
 import { nhlResponse, nhlSeason, nhlPaths } from "./nhl.js";
+import { cbbResponse, loadIndex as cbbIndex, cbbPaths, withAllGames } from "./cbb.js";
 import { fighterResponse, fighterSlugs } from "./fighters.js";
 import { calendarResponse } from "./calendar-feed.js";
 import { affiliateLinks } from "./watch.js";
@@ -15,8 +16,8 @@ import { pastListResponse, pastEventResponse, pastSlugs, PAST_PATH } from "./ufc
 import { readBoxing, boxingApi, boxingEventResponse, boxerResponse, boxerSlugs, eventHref } from "./boxing.js";
 
 const UFC_CRON = "15 */8 * * *";
-// Live scores JSON per league (NBA and NHL share the football plumbing).
-const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb", "/api/nba": "nba", "/api/nhl": "nhl" };
+// Live scores JSON per league (NBA, NHL and college basketball share the football plumbing).
+const FOOTBALL_API = { "/api/nfl": "nfl", "/api/cfb": "cfb", "/api/nba": "nba", "/api/nhl": "nhl", "/api/cbb": "cbb" };
 
 const KV_KEY = "ufc:events";
 const CARDS_KEY = "ufc:cards";
@@ -199,7 +200,9 @@ async function footballApi(request, env, ctx, league) {
     const ttl = Number(hit.headers.get("x-ttl") || 0) * 1000;
     if (age >= 0 && age < ttl) return fresh(hit.body);
   }
-  const data = await readLeague(env, league);
+  let data = await readLeague(env, league);
+  // College basketball: add today's and tomorrow's other D-I games from the daily files.
+  if (league === "cbb") data = await withAllGames(env, new URL(request.url).origin, data).catch(() => data);
   const body = JSON.stringify({ ...data, watch: affiliateLinks(env) });
   const ttl = data.live ? 30 : 120;
   if (cache && ctx && data.games.length) {
@@ -230,7 +233,7 @@ export default {
           ...(await getStatus(env)),
           results: await env.SCHEDULE?.get(RESULTS_KEY, "json").then((r) => ({ updatedAt: r?.updatedAt ?? null, lastError: r?.lastError ?? null, events: Object.keys(r?.events ?? {}).length })).catch(() => null),
           football: Object.fromEntries(
-            await Promise.all(["nfl", "cfb", "nba", "nhl"].map(async (l) => {
+            await Promise.all(["nfl", "cfb", "nba", "nhl", "cbb"].map(async (l) => {
               const c = await env.SCHEDULE?.get(`${l}:games`, "json");
               return [l, { games: c?.games?.length ?? 0, updatedAt: c?.updatedAt ?? null, lastError: c?.lastError ?? null, lastErrorAt: c?.lastErrorAt ?? null }];
             })),
@@ -247,6 +250,8 @@ export default {
     if (nba) return nba;
     const nhl = await nhlResponse(request, env, ctx);
     if (nhl) return nhl;
+    const cbb = await cbbResponse(request, env, ctx);
+    if (cbb) return cbb;
     const bm = url.pathname.match(/^\/boxing\/fighter\/([^/]+)\/?$/);
     if (bm) return boxerResponse(request, env, bm[1]);
     const be = url.pathname.match(/^\/boxing\/([^/]+)\/?$/);
@@ -288,6 +293,7 @@ export default {
       }
       football.push(...nbaPaths(await nbaSeason(env, url.origin).catch(() => null)));
       football.push(...nhlPaths(await nhlSeason(env, url.origin).catch(() => null)));
+      football.push(...cbbPaths(await cbbIndex(env, url.origin).catch(() => null)));
       return new Response(sitemap(events, fighters, football), {
         headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
       });

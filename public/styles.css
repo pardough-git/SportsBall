@@ -219,5 +219,12 @@ details.cal[open] > summary::before { content: "– "; }
 /* NHL standings: each conference is division leaders plus the wild card race */
 .nhl-conf { display: flex; flex-direction: column; gap: 10px; }
 .nhl-conf .conf-head { margin: 4px 2px 0; font-size: 16px; }
-/* Six sport tabs: tighten the spacing so all of them fit on small phones. */
-@media (max-width: 400px) { .sports { gap: 12px; } }
+/* Seven sport tabs: tighten the spacing on small phones (the row scrolls if it still doesn't fit). */
+@media (max-width: 400px) { .sports { gap: 11px; } }
+/* College basketball: polls (the second one folds), conference links, ranks in headings */
+details.poll > summary { cursor: pointer; list-style: none; }
+details.poll > summary::-webkit-details-marker { display: none; }
+details.poll > summary h3 { display: inline; }
+details.poll > summary h3::after { content: " ▾"; color: var(--muted); }
+.confgrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.rank.big { font-size: .6em; vertical-align: middle; }

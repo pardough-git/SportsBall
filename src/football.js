@@ -1,5 +1,5 @@
-// NFL, college football, the NBA and the NHL from ESPN's free, unofficial
-// scoreboard feeds.
+// NFL, college football, the NBA, men's college basketball and the NHL from
+// ESPN's free, unofficial scoreboard feeds.
 // No key needed. Visitors never call ESPN: a cron fetches into KV and the
 // pages read the cached JSON. Swap this module for a paid feed later.
 
@@ -43,9 +43,28 @@ export const LEAGUES = {
     daily: true,
     nextWeek: true,
   },
+  cbb: {
+    key: "cbb",
+    name: "College Basketball",
+    // ESPN's default men's college basketball scoreboard: Top 25 and featured
+    // games. Every Division I game (groups=50) can be 150+ games and 2 MB of
+    // JSON on a busy Saturday, far past the free plan's 10 ms CPU per run, so
+    // it is only used when CBB_ALL_GAMES=true (Workers Paid). The daily
+    // season file still lists every D-I game with final scores.
+    path: "/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?limit=200",
+    allPath: "/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?groups=50&limit=400",
+    offset: 4,
+    daily: true,
+    nextWeek: true,
+  },
 };
 
-// The NBA/NHL day a moment belongs to: the Eastern date, rolling over at 9 AM ET.
+// Feeds bigger than this are refused instead of parsed: parsing them could
+// blow the free plan's CPU limit and kill the whole cron run.
+export const MAX_FEED_CHARS = 1_500_000;
+export const MAX_FEED_CHARS_ALL = 4_000_000;
+
+// The NBA/NHL/college basketball day a moment belongs to: the Eastern date, rolling over at 9 AM ET.
 const etYmd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 export const ROLLOVER_HOURS = 9;
 export const nbaDay = (now = Date.now()) => etYmd.format(new Date(now - ROLLOVER_HOURS * 3600e3));
@@ -60,11 +79,14 @@ const MIN = 60 * 1000;
 // or 6 hours after kickoff if the feed never says so.
 const HOT_BEFORE_MS = 20 * MIN;
 const HOT_AFTER_MS = 6 * 60 * MIN;
-// Four leagues share a 4-minute cycle, one minute each (offsets 0-3), so no
-// two ever fetch in the same run. The idle interval is a multiple of 4 so an
+// Five leagues share a 5-minute cycle, one minute each (offsets 0-4), so no
+// two ever fetch in the same run. The idle interval is a multiple of 5 so an
 // idle league's minutes never land on another league's live minutes.
-export const LIVE_EVERY_MIN = 4; // refresh while any game is hot
-export const IDLE_EVERY_MIN = 32; // refresh otherwise
+export const LIVE_EVERY_MIN = 5; // refresh while any game is hot
+export const IDLE_EVERY_MIN = 40; // refresh otherwise
+// Once an hour each league spends its own minute on next week / tomorrow
+// instead (minute 50 + offset, so 50-54), never sharing a run with another league.
+export const NEXT_MINUTE = 50;
 
 function state(raw) {
   const s = String(raw ?? "").toLowerCase();
@@ -138,15 +160,26 @@ export function normalizeScoreboard(body) {
 // keep the reason each one failed, so /api/status shows what happened.
 export const HOSTS = ["https://site.api.espn.com", "https://site.web.api.espn.com"];
 
-export async function fetchScoreboard(league, query = "") {
+// Which feed a league uses: college basketball can switch to every D-I game.
+export const allGames = (league, env = {}) => Boolean(LEAGUES[league]?.allPath) && String(env.CBB_ALL_GAMES ?? "").toLowerCase() === "true";
+
+export async function fetchScoreboard(league, query = "", { all = false } = {}) {
   const errors = [];
-  const path = LEAGUES[league].path + (query ? (LEAGUES[league].path.includes("?") ? "&" : "?") + query : "");
+  const base = all && LEAGUES[league].allPath ? LEAGUES[league].allPath : LEAGUES[league].path;
+  const path = base + (query ? (base.includes("?") ? "&" : "?") + query : "");
+  const max = all ? MAX_FEED_CHARS_ALL : MAX_FEED_CHARS;
   for (const host of HOSTS) {
     try {
       const res = await fetch(host + path, { headers: { Accept: "application/json" } });
-      if (res.ok) return normalizeScoreboard(await res.json());
+      if (res.ok) {
+        const text = await res.text();
+        // Same feed on both hosts, so don't try the other one.
+        if (text.length > max) throw Object.assign(new Error(`ESPN ${league} feed too big (${Math.round(text.length / 1000)} KB); not parsed`), { final: true });
+        return normalizeScoreboard(JSON.parse(text));
+      }
       errors.push(`${new URL(host).hostname} ${res.status}`);
     } catch (err) {
+      if (err?.final) throw err;
       errors.push(`${new URL(host).hostname} ${String(err?.message ?? err).slice(0, 80)}`);
     }
   }
@@ -163,7 +196,7 @@ export function isHot(games, now = Date.now()) {
 }
 
 // Stateless schedule: the cron runs every minute, and each league owns
-// different minutes so the two never fetch in the same run (keeps each run
+// different minutes so no two ever fetch in the same run (keeps each run
 // small for the free plan's CPU limit). No KV write is needed to remember
 // when we last fetched.
 export function isDue(league, cached, now = Date.now()) {
@@ -184,7 +217,7 @@ export async function refreshLeague(env, league, now = Date.now(), force = false
   if (!force && !isDue(league, cached, now)) return null;
   try {
     const day = LEAGUES[league].daily ? nbaDay(now) : undefined;
-    const fresh = { ...(await fetchScoreboard(league, day ? `dates=${compact(day)}` : "")), ...(day ? { day } : {}) };
+    const fresh = { ...(await fetchScoreboard(league, day ? `dates=${compact(day)}` : "", { all: allGames(league, env) })), ...(day ? { day } : {}) };
     if (cached && sameGames(cached, fresh) && !cached.lastError) return { wrote: false, ...cached };
     const payload = { ...fresh, league, source: "espn", updatedAt: new Date(now).toISOString(), lastError: null };
     await env.SCHEDULE.put(kvKey(league), JSON.stringify(payload));
@@ -221,8 +254,8 @@ export function nextWeekQuery(cur) {
   return n ? `${cur.season ? `dates=${cur.season}&` : ""}seasontype=${n.seasonType}&week=${n.week}` : null;
 }
 
-// Next week's games change rarely, so they refresh once an hour (minute 5,
-// which no league's live minutes use) and are only written when changed.
+// Next week's games change rarely, so they refresh once an hour (in the
+// league's own minute, see NEXT_MINUTE) and are only written when changed.
 export async function refreshNext(env, league, now = Date.now()) {
   if (!LEAGUES[league]?.nextWeek || !env.SCHEDULE) return null;
   const cur = await env.SCHEDULE.get(kvKey(league), "json");
@@ -230,7 +263,7 @@ export async function refreshNext(env, league, now = Date.now()) {
   if (!q) return null;
   try {
     // Label it with the week we asked for, whatever the feed echoes back.
-    const fresh = { ...(await fetchScoreboard(league, q)), ...weekAfter(cur) };
+    const fresh = { ...(await fetchScoreboard(league, q, { all: allGames(league, env) })), ...weekAfter(cur) };
     const old = await env.SCHEDULE.get(nextKey(league), "json");
     if (old && sameGames(old, fresh)) return old;
     const payload = { ...fresh, updatedAt: new Date(now).toISOString() };
@@ -242,11 +275,15 @@ export async function refreshNext(env, league, now = Date.now()) {
   }
 }
 
+// The league whose hourly next-week minute this is, if any.
+export function nextDue(now = Date.now()) {
+  const m = Math.floor(now / MIN) % 60;
+  return Object.keys(LEAGUES).find((l) => LEAGUES[l].nextWeek && m === NEXT_MINUTE + LEAGUES[l].offset) ?? null;
+}
+
 export async function runFootball(env, now = Date.now()) {
-  if (Math.floor(now / MIN) % 60 === 5) {
-    for (const league of Object.keys(LEAGUES)) if (LEAGUES[league].nextWeek) await refreshNext(env, league, now);
-    return null;
-  }
+  const nl = nextDue(now);
+  if (nl) return refreshNext(env, nl, now);
   // At most one league fetches per run.
   for (const league of Object.keys(LEAGUES)) {
     const cached = await env.SCHEDULE?.get(kvKey(league), "json");

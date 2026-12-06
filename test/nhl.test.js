@@ -55,11 +55,11 @@ test("the NHL refreshes on its own minute, never with another league", () => {
   const t0 = Date.UTC(2026, 11, 6, 0, 0);
   let n = 0;
   for (let m = 0; m < 600; m++) {
-    const due = ["nfl", "cfb", "nba", "nhl"].filter((l) => isDue(l, hot, t0 + m * MIN));
+    const due = ["nfl", "cfb", "nba", "nhl", "cbb"].filter((l) => isDue(l, hot, t0 + m * MIN));
     assert.ok(due.length <= 1, `minute ${m}: ${due}`);
     if (due[0] === "nhl") n++;
   }
-  assert.equal(n, 150);
+  assert.equal(n, 120);
 });
 
 test("an NHL night of live games stays around 100 KV writes", async () => {
