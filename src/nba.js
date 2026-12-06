@@ -5,10 +5,11 @@
 // scores laid on top from the Worker's KV cache. Visitors never call ESPN.
 // The live page (/nba) is public/nba.html, which reads /api/nba.
 import { layout, esc, SITE, favButton } from "./pages.js";
+import { gameDaySections } from "./game-days.js";
 import { affiliateLinks } from "./watch.js";
 import { watchHtml, DISCLOSURE_HTML } from "../public/watch-links.js";
 import { calPath, subscribeMenuHtml } from "../public/calendar.js";
-import { kvKey, nextKey } from "./football.js";
+import { kvKey, nextKey, nbaDay } from "./football.js";
 import { teamSlug } from "../public/team-slug.js";
 import { NBA_DIVISIONS, NBA_TEAM_INFO, isNbaTeam } from "./nba-teams.js";
 
@@ -22,7 +23,6 @@ const etTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", 
 // Day pages are keyed by date string; format them as calendar dates (UTC noon).
 const dLong = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
 const dShort = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
-const dMonth = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 const dChip = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", day: "numeric" });
 const asDate = (ymd) => new Date(`${ymd}T12:00:00Z`);
 const etYmd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
@@ -205,7 +205,7 @@ export function dayPage(data, day, aff = {}, today = etToday()) {
   <h1>NBA Games: ${esc(long)}</h1>
   <nav class="weeks" aria-label="Game days">${prev ? `<a class="wk" href="${dayPath(prev.date)}" aria-label="Previous game day">←</a>` : ""}${chips}${next ? `<a class="wk" href="${dayPath(next.date)}" aria-label="Next game day">→</a>` : ""}</nav>
   <div data-et-day>${games.map((g) => gameRow(g, aff)).join("")}</div>
-  <p class="small note">Dates are Eastern. Times switch to the time zone picked at the top right. Tap a team for its full ${NBA_SEASON} schedule. <a href="${seasonPath()}#schedule">Every Game Day →</a> Source: ESPN.</p>
+  <p class="small note">Dates are Eastern. Times switch to the time zone picked at the top right. Tap a team for its full ${NBA_SEASON} schedule. <a href="${seasonPath()}#schedule">Full Schedule →</a> Source: ESPN.</p>
   ${games.some((g) => g.state !== "final" && g.state !== "cancelled") ? `<p class="disclose">${DISCLOSURE_HTML}</p>` : ""}
 </article>`;
   return layout({ title, description, canonical: `${SITE}${dayPath(day.date)}`, body, active: "nba" });
@@ -213,22 +213,12 @@ export function dayPage(data, day, aff = {}, today = etToday()) {
 
 export function seasonPage(data, today = etToday()) {
   const cur = currentDay(data, today);
-  const months = [];
-  for (const d of data.days) {
-    const m = d.date.slice(0, 7);
-    if (months.at(-1)?.m !== m) months.push({ m, days: [] });
-    months.at(-1).days.push(d);
-  }
-  const cal = months
-    .map(({ m, days }) => `<section class="month"><h3>${esc(dMonth.format(asDate(`${m}-15`)))}</h3><div class="daygrid">${days
-      .map((d) => {
-        const fin = d.games.every((g) => g.state === "final" || g.state === "cancelled");
-        const cls = ["dchip", d.date === today ? "today" : "", fin ? "done" : ""].filter(Boolean).join(" ");
-        const special = d.games.some((g) => g.seasonType) ? TYPE_LABEL[d.games.find((g) => g.seasonType).seasonType] : /cup/i.test(d.games.map((g) => g.note).join(" ")) ? "NBA Cup" : "";
-        return `<a class="${cls}" href="${dayPath(d.date)}"><span class="dd">${esc(dShort.format(asDate(d.date)).replace(/, /, " · "))}</span><span class="dn">${d.games.length} game${d.games.length === 1 ? "" : "s"}${special ? ` · ${esc(special)}` : ""}</span></a>`;
-      })
-      .join("")}</div></section>`)
-    .join("");
+  const sched = gameDaySections(data.days, today, (d) => {
+    const fin = d.games.every((g) => g.state === "final" || g.state === "cancelled");
+    const cls = ["dchip", d.date === today ? "today" : "", fin ? "done" : ""].filter(Boolean).join(" ");
+    const special = d.games.some((g) => g.seasonType) ? TYPE_LABEL[d.games.find((g) => g.seasonType).seasonType] : /cup/i.test(d.games.map((g) => g.note).join(" ")) ? "NBA Cup" : "";
+    return `<a class="${cls}" href="${dayPath(d.date)}"><span class="dd">${esc(dShort.format(asDate(d.date)).replace(/, /, " · "))}</span><span class="dn">${d.games.length} game${d.games.length === 1 ? "" : "s"}${special ? ` · ${esc(special)}` : ""}</span></a>`;
+  });
   const teamsList = Object.entries(NBA_DIVISIONS)
     .map(([conf, divs]) => `<section class="standings"><h3>${esc(conf)}</h3>${Object.entries(divs)
       .map(([div, abbrs]) => `<p class="small"><strong>${esc(div)}:</strong> ${abbrs.map((a) => data.teams[a]).filter(Boolean).map((tm) => `<a class="tlink" href="${nbaTeamHref(tm.slug)}">${esc(tm.name)}</a>`).join(" · ")}</p>`)
@@ -240,14 +230,15 @@ export function seasonPage(data, today = etToday()) {
   const description = `The full NBA ${NBA_SEASON} season: every game day's schedule and final scores (${finals} of ${total} games played), conference standings and all 30 team schedules.`;
   const body = `
 <article class="season-page">
-  <p class="crumbs"><a href="${NBA_PATH}">NBA Live Scores</a> · <a href="#standings">Standings</a> · <a href="#schedule">Schedule</a> · <a href="#teams">Teams</a></p>
+  <p class="crumbs"><a href="${NBA_PATH}">NBA Live Scores</a> · <a href="#standings">Standings</a> · <a href="#schedule">Upcoming</a>${sched.past ? ` · <a href="#past">Past Games</a>` : ""} · <a href="#teams">Teams</a></p>
   <h1>NBA ${NBA_SEASON} Season</h1>
   ${cur ? `<p class="seasonbar"><strong><a href="${dayPath(cur.date)}">${cur.date === today ? "Today's Games" : `Next Game Day: ${esc(dShort.format(asDate(cur.date)))}`} →</a></strong></p>` : ""}
   ${standingsHtml(data)}
-  <h2 id="schedule">Every Game Day</h2>
-  ${cal}
+  <h2 id="schedule">Upcoming Game Days</h2>
+  ${sched.upcoming}
   <h2 id="teams">Teams</h2>
   <div class="standings-grid">${teamsList}</div>
+  ${sched.past ? `<h2 id="past">Past Game Days</h2>\n  ${sched.past}` : ""}
   <p class="small note">Regular season, NBA Cup, Play-In and playoffs. Playoff games appear once they are scheduled. Source: ESPN.</p>
 </article>`;
   return layout({ title, description, canonical: `${SITE}${seasonPath()}`, body, active: "nba" });
@@ -350,7 +341,7 @@ export async function nbaResponse(request, env, ctx, now = Date.now()) {
   }
   const [season, ymd] = rest.split("/");
   if (season !== NBA_SEASON || !data) return html(missingPage(`${season} season not available`), 404);
-  if (!ymd) return html(seasonPage(data, today));
+  if (!ymd) return html(seasonPage(data, nbaDay(now)));
   const day = data.days.find((d) => d.date === ymd);
   if (day) return html(dayPage(data, day, affiliateLinks(env), today));
   // A date with no games: send visitors to the next game day.

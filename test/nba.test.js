@@ -208,3 +208,19 @@ test("the committed season file, when present, looks like a full NBA season", ()
   }
   for (const [conf] of Object.entries({ East: 1, West: 1 })) assert.ok(nbaStandings(data).find((c) => c.conference === conf).teams.length === 15);
 });
+
+test("season pages list today and upcoming game days first, past days lower", async () => {
+  const { gameDaySections } = await import("../src/game-days.js");
+  const days = ["2026-11-30", "2026-12-04", "2026-12-05", "2026-12-07"].map((date) => ({ date }));
+  const chip = (d) => `[${d.date}]`;
+  const { upcoming, past } = gameDaySections(days, "2026-12-05", chip);
+  assert.match(upcoming, /\[2026-12-05\]\[2026-12-07\]/);
+  assert.doesNotMatch(upcoming, /2026-12-04|2026-11-30/);
+  assert.match(past, /\[2026-12-04\].*November 2026.*\[2026-11-30\]/s); // newest first
+  const done = gameDaySections(days, "2027-07-01", chip);
+  assert.match(done.upcoming, /No more games/);
+  const html = seasonPage(expandSeason(sample()), "2026-12-05");
+  const up = html.indexOf('id="schedule"'), teams = html.indexOf('id="teams"'), back = html.indexOf('id="past"');
+  assert.ok(up > 0 && up < teams && teams < back);
+  assert.ok(html.indexOf('href="/nba/2026-27/2026-10-20"') > back); // opening night is in Past
+});
