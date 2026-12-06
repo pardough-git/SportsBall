@@ -46,6 +46,7 @@ async function build() {
   const teams = {};
   const days = [];
   const seen = new Set();
+  const unknown = {}; // abbreviations not in src/nhl-teams.js, to spot a renamed team
   for (let d = START; d <= END; d = addDays(d, 1)) {
     const { sb, raw } = await getDay(d);
     const games = [];
@@ -54,7 +55,11 @@ async function build() {
       if (st === 1 || seen.has(g.id)) continue; // skip preseason
       seen.add(g.id);
       for (const t of [g.home, g.away]) {
-        if (!isNhlTeam(t.abbr)) continue;
+        if (!isNhlTeam(t.abbr)) {
+          const k = `${t.abbr} (${t.full})`;
+          unknown[k] = (unknown[k] ?? 0) + 1;
+          continue;
+        }
         teams[t.abbr] ??= { abbr: t.abbr, name: t.name, full: t.full, slug: teamSlug(t.full) };
       }
       const side = (t) => ({ abbr: t.abbr, ...(isNhlTeam(t.abbr) ? {} : { name: t.name }), score: g.state === "upcoming" ? "" : t.score, ...(t.winner ? { winner: true } : {}) });
@@ -75,6 +80,8 @@ async function build() {
     if (games.length) days.push({ date: d, games });
     await new Promise((r) => setTimeout(r, 200));
   }
+  const odd = Object.entries(unknown).filter(([, n]) => n >= 10);
+  if (odd.length) console.log(`not in src/nhl-teams.js: ${odd.map(([k, n]) => `${k} x${n}`).join(", ")}`);
   const total = days.reduce((n, x) => n + x.games.length, 0);
   // A regular season is 1,344 games (84 each); refuse to overwrite with a broken pull.
   if (total < 1100 || Object.keys(teams).length < 32) throw new Error(`only ${total} games / ${Object.keys(teams).length} teams found; not overwriting`);
