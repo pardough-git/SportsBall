@@ -6,7 +6,7 @@
 // site drops it on the next deploy.
 // section is "main", "prelims" or "early prelims"; leave it "" when the
 // source doesn't split the card (the page then shows one plain list).
-// Source: ufcalendar.com public event pages, checked 2026-12-05.
+// Source: ufc.com event pages plus recent news, checked 2026-12-06.
 // UFC 337 (2027-02-20) and the Feb 27 and Mar 6 2027 Fight Nights had no
 // announced bouts yet.
 export const CARD_OVERRIDES = {
@@ -167,6 +167,15 @@ export const CARD_OVERRIDES = {
       "result": ""
     },
     {
+      "a": "King Green",
+      "b": "Jared Gordon",
+      "weightClass": "Catchweight (165 lb)",
+      "isTitle": false,
+      "isMain": false,
+      "section": "main",
+      "result": ""
+    },
+    {
       "a": "Damian Pinas",
       "b": "Christopher Ewert",
       "weightClass": "Light Heavyweight",
@@ -181,7 +190,7 @@ export const CARD_OVERRIDES = {
       "weightClass": "Bantamweight",
       "isTitle": false,
       "isMain": false,
-      "section": "main",
+      "section": "prelims",
       "result": ""
     },
     {
@@ -197,6 +206,15 @@ export const CARD_OVERRIDES = {
       "a": "Chris Gutierrez",
       "b": "Cody Haddon",
       "weightClass": "Bantamweight",
+      "isTitle": false,
+      "isMain": false,
+      "section": "prelims",
+      "result": ""
+    },
+    {
+      "a": "Malcolm Wellmaker",
+      "b": "John Yannis",
+      "weightClass": "Catchweight (145 lb)",
       "isTitle": false,
       "isMain": false,
       "section": "prelims",
@@ -594,7 +612,7 @@ export const CARD_OVERRIDES = {
 };
 
 // Hand-entered venues, same keys as above. Used only when the API gives no
-// venue for that event. Source: ufcalendar.com schedule pages, 2026-12-05.
+// venue for that event. Source: ufcalendar.com schedule pages, 2026-12-05; ufc.com checked 2026-12-06.
 export const VENUE_OVERRIDES = {
   "ufc-fight-night-2026-12-05": "The Venue, Riyadh, Saudi Arabia",
   "ufc-335-2026-12-13": "T-Mobile Arena, Las Vegas, NV",
