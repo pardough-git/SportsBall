@@ -12,12 +12,14 @@ test("flags only sports with something live", async () => {
       "nfl:games": { games: [{ state: "live" }, { state: "final" }] },
       "cfb:games": { games: [{ state: "upcoming", startsAt: new Date(NOW + 600000).toISOString() }] },
       "ufc:events": { events: [{ status: "upcoming", startsAt: new Date(NOW - 3600000).toISOString() }] },
+      "nba:games": { day: "2026-12-05", games: [{ state: "final" }, { state: "live" }] },
     }),
   };
   const live = await liveSports(env, NOW);
   assert.equal(live.nfl, true);
   assert.equal(live.cfb, false, "about to kick off is not live");
   assert.equal(live.ufc, true, "card started an hour ago");
+  assert.equal(live.nba, true);
   assert.equal(typeof live.boxing, "boolean");
 });
 

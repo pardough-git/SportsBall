@@ -4,6 +4,7 @@ import { getFavs } from "/favorites.js";
 import { watchHtml } from "/watch-links.js";
 import { tzFormat, tzFooterText, onTzChange, mountTzPicker, dayKeyIn, wallDate } from "/tz.js";
 import { gameCalEvent, calMenuHtml, calPath } from "/calendar.js";
+import { setTabLive } from "/live-tabs.js";
 
 const league = document.body.dataset.league; // "nfl", "cfb" or "nba"
 const daily = league === "nba"; // games by day instead of by week
@@ -120,6 +121,7 @@ function render(data) {
   const live = document.getElementById("live");
   live.querySelector(".list").replaceChildren(...sec.live.map((g) => gameCard(g)));
   live.hidden = sec.live.length === 0;
+  setTabLive(league, (data.games ?? []).some((g) => g.state === "live"));
 
   const mine = document.getElementById("mine");
   if (mine) {
