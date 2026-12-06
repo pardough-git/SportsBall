@@ -98,6 +98,10 @@ const SHORT = {
   "Ohio Valley Conference": "OVC",
   "Northeast Conference": "NEC",
   "ASUN Conference": "ASUN",
+  "Atlantic Sun Conference": "ASUN",
+  "America East Conference": "America East",
+  // ESPN calls the MAAC "Metro Conference".
+  "Metro Conference": "MAAC",
 };
 const shortName = (c) => SHORT[c.name] ?? (c.short && c.short.length <= 16 ? c.short : c.name.replace(/\s+Conference$/, ""));
 const confSlug = (s) => teamSlug(s);
