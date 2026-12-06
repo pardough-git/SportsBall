@@ -3,7 +3,7 @@ import { sampleUfcEvents } from "./sample.js";
 import { eventPage, notFoundPage, sitemap } from "./pages.js";
 import { CARD_OVERRIDES, VENUE_OVERRIDES } from "./overrides.js";
 import { runFootball, readLeague } from "./football.js";
-import { seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from "./seasons.js";
+import { loadSeason, upcomingFromSeason, seasonResponse, mergedSeason, seasonSlugs, weekPath, teamHref } from "./seasons.js";
 import { nbaResponse, nbaSeason, nbaPaths } from "./nba.js";
 import { nhlResponse, nhlSeason, nhlPaths } from "./nhl.js";
 import { cbbResponse, loadIndex as cbbIndex, cbbPaths, withAllGames } from "./cbb.js";
@@ -203,6 +203,14 @@ async function footballApi(request, env, ctx, league) {
   let data = await readLeague(env, league);
   // College basketball: add today's and tomorrow's other D-I games from the daily files.
   if (league === "cbb") data = await withAllGames(env, new URL(request.url).origin, data).catch(() => data);
+  // NFL / college football: once this week is nearly over and the feed has no
+  // next week, show what's left of the season (Army-Navy, bowls, playoff) from
+  // the daily file.
+  if ((league === "nfl" || league === "cfb") && !data.next && !data.games.some((g) => g.state === "live") && data.games.filter((g) => g.state === "upcoming").length < 5) {
+    const season = await loadSeason(env, new URL(request.url).origin, league).catch(() => null);
+    const rest = upcomingFromSeason(season, league, data.games);
+    if (rest) data = { ...data, next: rest };
+  }
   const body = JSON.stringify({ ...data, watch: affiliateLinks(env) });
   const ttl = data.live ? 30 : 120;
   if (cache && ctx && data.games.length) {

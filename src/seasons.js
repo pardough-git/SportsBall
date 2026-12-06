@@ -92,7 +92,7 @@ const seasonPath = (league) => `${LEAGUE_PATH[league]}/${SEASON}`;
 export const weekPath = (league, st, wk) => `${seasonPath(league)}/${weekSlug(st, wk)}`;
 export const teamHref = (league, slug) => `${LEAGUE_PATH[league]}/team/${slug}`;
 
-async function loadSeason(env, origin, league) {
+export async function loadSeason(env, origin, league) {
   if (!env.ASSETS) return null;
   const res = await env.ASSETS.fetch(new Request(`${origin}/data/football/${league}-${SEASON}.json`));
   if (!res.ok) return null;
@@ -297,4 +297,26 @@ export async function seasonResponse(request, env, ctx) {
     w = data.weeks.find((x) => x.seasonType === st && x.week === Number(n));
   }
   return w ? html(weekPage(league, data, w, affiliateLinks(env))) : html(missingPage(league, "Week not found"), 404);
+}
+
+// Games still to come after this week, from the daily season file, for when
+// the live feed's week is over (e.g. after conference championships, the
+// Army-Navy game and every bowl and playoff game). Within the next 60 days.
+export function upcomingFromSeason(data, league, current = [], now = Date.now()) {
+  const have = new Set(current.map((g) => g.id));
+  const games = [];
+  let st = null, wk = null, post = false;
+  for (const w of data?.weeks ?? []) {
+    for (const g of w.games) {
+      const t = Date.parse(g.startsAt);
+      if (have.has(g.id) || g.state === "final" || !(t > now - 4 * 3600e3) || t > now + 60 * 864e5) continue;
+      if (st == null) { st = w.seasonType; wk = w.week; }
+      if (w.seasonType === 3) post = true;
+      games.push({ ...g, state: g.state === "live" ? "live" : g.state === "cancelled" ? "cancelled" : "upcoming" });
+    }
+  }
+  if (!games.length) return null;
+  games.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const label = league === "cfb" && post ? "Bowl Season" : null;
+  return { week: wk, seasonType: st, label, games };
 }
