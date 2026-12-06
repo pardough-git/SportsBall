@@ -23,21 +23,21 @@ test("flags only sports with something live", async () => {
 
 test("no storage means nothing live", async () => {
   const live = await liveSports({}, NOW);
-  assert.deepEqual({ ...live, boxing: false }, { nfl: false, cfb: false, ufc: false, boxing: false });
+  assert.deepEqual({ ...live, boxing: false }, { nfl: false, cfb: false, nba: false, ufc: false, boxing: false });
 });
 
-test("header tabs go NFL, College FB, UFC, Boxing", () => {
+test("header tabs go NFL, College FB, NBA, UFC, Boxing", () => {
   const html = layout({ title: "t", description: "d", canonical: "https://fullslate.live/", body: "", active: "nfl" });
   const order = [...html.matchAll(/<a [^>]*data-sport="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ["nfl", "cfb", "ufc", "boxing"]);
+  assert.deepEqual(order, ["nfl", "cfb", "nba", "ufc", "boxing"]);
   assert.match(html, /class="active" aria-current="page" href="\/nfl"/);
 });
 
 test("static page headers use the same tab order", async () => {
   const { readFileSync } = await import("node:fs");
-  for (const f of ["index", "nfl", "college-football", "boxing"]) {
+  for (const f of ["index", "nfl", "college-football", "nba", "boxing"]) {
     const html = readFileSync(new URL(`../public/${f}.html`, import.meta.url), "utf8");
     const order = [...html.matchAll(/<a [^>]*data-sport="(\w+)"/g)].map((m) => m[1]);
-    assert.deepEqual(order, ["nfl", "cfb", "ufc", "boxing"], f);
+    assert.deepEqual(order, ["nfl", "cfb", "nba", "ufc", "boxing"], f);
   }
 });

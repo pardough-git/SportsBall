@@ -83,8 +83,10 @@ test("a full game day stays well under the free KV write limit (1,000/day)", asy
   const kv = fakeKV();
   let fetches = 0;
   let t = T0 - 3 * 3600e3;
-  // Both leagues have games on for 15 hours, and scores change on every fetch.
+  // Both football leagues have games on for 15 hours, and scores change on
+  // every fetch. (The NBA's own budget is tested in nba.test.js.)
   globalThis.fetch = async (url) => {
+    if (String(url).includes("basketball")) return Response.json({ events: [] });
     fetches++;
     const st = t < T0 ? "pre" : t < T0 + 15 * 3600e3 ? "in" : "post";
     return Response.json({ week: { number: 15 }, events: [espnEvent("1", new Date(T0).toISOString(), st, { clock: String(t) })] });
@@ -98,7 +100,7 @@ test("idle refreshes with no changes cost no KV writes", async () => {
   const kv = fakeKV();
   globalThis.fetch = async () => Response.json({ week: { number: 15 }, events: [espnEvent("1", new Date(T0 + 48 * 3600e3).toISOString(), "pre")] });
   for (let m = 0; m < 6 * 60; m++) await runFootball({ SCHEDULE: kv }, T0 + m * MIN);
-  assert.equal(kv.writes, 2); // first fill for each league
+  assert.equal(kv.writes, 4); // first fill for each league (NFL, CFB, NBA), NBA tomorrow once
 });
 
 test("an ESPN outage records the error once and keeps old scores", async () => {
@@ -110,7 +112,7 @@ test("an ESPN outage records the error once and keeps old scores", async () => {
   const nfl = JSON.parse(kv.m.get(kvKey("nfl")));
   assert.equal(nfl.games.length, 1);
   assert.match(nfl.lastError, /503/);
-  assert.ok(kv.writes <= 6, `writes: ${kv.writes}`);
+  assert.ok(kv.writes <= 9, `writes: ${kv.writes}`); // three leagues
 });
 
 test("visitors never call ESPN once data is cached; an empty cache fills once", async () => {
