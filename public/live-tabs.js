@@ -16,6 +16,17 @@ export function applyLive(nav, live) {
   }
 }
 
+// The page you're on knows its own games first-hand: light (or clear) its
+// tab right away, without waiting for /api/live's next check, which can lag
+// by a couple of minutes (edge cache plus the 2-minute interval).
+const own = {};
+export function setTabLive(sport, on) {
+  own[sport] = Boolean(on);
+  const nav = document.querySelector("nav.sports");
+  if (nav) applyLive(nav, { ...lastLive, ...own });
+}
+let lastLive = {};
+
 export function mountLiveTabs() {
   const nav = document.querySelector("nav.sports");
   if (!nav || nav.dataset.liveWired) return;
@@ -23,7 +34,11 @@ export function mountLiveTabs() {
   const check = () =>
     fetch("/api/live")
       .then((r) => (r.ok ? r.json() : null))
-      .then((live) => live && applyLive(nav, live))
+      .then((live) => {
+        if (!live) return;
+        lastLive = live;
+        applyLive(nav, { ...live, ...own });
+      })
       .catch(() => {});
   check();
   setInterval(() => document.visibilityState === "visible" && check(), EVERY_MS);
