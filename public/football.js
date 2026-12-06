@@ -57,7 +57,7 @@ function teamRow(g, side) {
     row.classList.add("fav");
     name.append(el("span", "favstar", "★"));
   }
-  if (t.slug) {
+  if (t.slug && t.name !== "TBD") {
     const a = el("a", "tlink", t.name);
     a.href = `${LEAGUE_PATH[league]}/team/${t.slug}`;
     name.append(a);
@@ -166,7 +166,7 @@ function render(data) {
     : data.source === "none" ? "Schedule is loading for the first time. Check back in a minute." : daily ? "No games today." : "No games this week.";
 
   const showingNext = sec.showingNext;
-  document.getElementById("week").textContent = daily ? dayName(data.day) : showingNext ? weekName(data.next.week, data.next.seasonType) : weekName(data.week, data.seasonType);
+  document.getElementById("week").textContent = daily ? dayName(data.day) : showingNext ? data.next.label || weekName(data.next.week, data.next.seasonType) : weekName(data.week, data.seasonType);
   document.getElementById("tz").textContent = tzFooterText();
   document.getElementById("updated").textContent = data.updatedAt
     ? `Scores updated ${fmtTime.format(new Date(data.updatedAt))}${data.live ? " · refreshing every few minutes" : ""}`

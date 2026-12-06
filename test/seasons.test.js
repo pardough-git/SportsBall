@@ -108,3 +108,18 @@ test("NFL division standings from final scores", async () => {
   assert.match(html, /2026 Season<\/a> · <a href="#standings">Division Standings/);
   assert.doesNotMatch(weekPage("cfb", data, data.weeks[0]), /id="standings"/);
 });
+
+test("after the last regular-season week, the rest of the season (bowls) comes from the season file", async () => {
+  const { upcomingFromSeason } = await import("../src/seasons.js");
+  const now = Date.parse("2026-12-06T13:00:00Z");
+  const g = (id, at, state = "upcoming") => ({ id, startsAt: at, state, home: { name: "A" }, away: { name: "B" } });
+  const data = { weeks: [
+    { seasonType: 2, week: 14, games: [g("1", "2026-12-05T20:00Z", "final")] },
+    { seasonType: 2, week: 15, games: [g("2", "2026-12-12T20:00Z")] },
+    { seasonType: 3, week: 1, games: [g("4", "2027-01-20T00:00Z"), g("3", "2026-12-19T20:00Z")] },
+  ] };
+  const rest = upcomingFromSeason(data, "cfb", [g("1", "2026-12-05T20:00Z", "final")], now);
+  assert.deepEqual(rest.games.map((x) => x.id), ["2", "3", "4"]);
+  assert.equal(rest.label, "Bowl Season");
+  assert.equal(upcomingFromSeason(data, "cfb", [], Date.parse("2027-03-01T00:00Z")), null);
+});
